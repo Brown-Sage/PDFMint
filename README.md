@@ -25,7 +25,7 @@ npm run build
 npm run preview
 ```
 
-The `dist/` directory is ready for a static web host, including sites served from a subdirectory. The GitHub Actions workflow verifies the build and publishes `dist/` as a workflow artifact.
+The `dist/` directory is ready for a static web host, including sites served from a subdirectory. GitHub Actions verifies each build and publishes default-branch builds to GitHub Pages.
 
 ## Checks
 
