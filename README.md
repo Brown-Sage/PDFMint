@@ -14,7 +14,7 @@ A browser-based PDF workspace. Documents are processed on your device.
 | **Add page numbers** | Preview and number all or selected pages with a starting number and placement of your choice. |
 | **Protect PDF** | Encrypt a PDF with a password using AES-256. The qpdf engine runs in a browser worker. |
 | **Unlock PDF** | Download a decrypted copy by supplying the existing PDF password. |
-| **Compress PDF** | Optimize an unencrypted PDF without reducing image quality. Compare file sizes and preview the result before downloading. If the candidate is not smaller, keep the original. Rewriting a PDF can invalidate its digital signature. |
+| **Compress PDF** | Optimize losslessly or enter a maximum size in MB (1 MB = 1,000,000 bytes). To meet a target, the tool can re-encode supported embedded images at lower quality while retaining PDF text and vector content. It compares actual file sizes and reports when the target cannot be met. Rewriting a PDF can invalidate its digital signature. |
 
 ## Run locally
 

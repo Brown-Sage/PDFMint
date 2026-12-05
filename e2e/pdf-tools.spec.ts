@@ -359,3 +359,95 @@ test("compression directs protected PDFs to the unlock tool", async ({ page }) =
   await page.getByRole("button", { name: "Optimize PDF" }).click();
   await expect(page.getByRole("alert")).toContainText("Unlock this PDF before compressing it.");
 });
+
+async function noiseImage(page: Page, size: number, type: "image/jpeg" | "image/png") {
+  const imageData = await page.evaluate(({ size, type }) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext("2d", { alpha: false })!;
+    const pixels = context.createImageData(canvas.width, canvas.height);
+    let seed = 71;
+    for (let offset = 0; offset < pixels.data.length; offset += 4) {
+      for (let channel = 0; channel < 3; channel++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        pixels.data[offset + channel] = seed >>> 24;
+      }
+      pixels.data[offset + 3] = 255;
+    }
+    context.putImageData(pixels, 0, 0);
+    return canvas.toDataURL(type, 0.99).split(",")[1];
+  }, { size, type });
+  return Buffer.from(imageData, "base64");
+}
+
+test("compresses an image-heavy PDF from over 5 MB to a 1 MB target without rasterizing its text", async ({ page }) => {
+  await openTool(page, "compress");
+  const pdf = await PDFDocument.create();
+  const source = pdf.addPage([400, 500]);
+  const image = await pdf.embedJpg(await noiseImage(page, 2300, "image/jpeg"));
+  source.drawImage(image, { x: 0, y: 0, width: 400, height: 400 });
+  source.drawText("Selectable PDF text", { x: 25, y: 450, size: 16 });
+  const buffer = Buffer.from(await pdf.save());
+  expect(buffer.length).toBeGreaterThan(5_000_000);
+
+  await page.getByLabel("Select PDF to compress").setInputFiles({ name: "Images.pdf", mimeType: "application/pdf", buffer });
+  await page.getByRole("spinbutton", { name: "Target size (MB)" }).fill("1");
+  await page.getByRole("button", { name: "Compress to target" }).click();
+  await expect(page.getByText("Target met.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Image quality reduced/)).toBeVisible();
+  const result = await downloadFile(page, "Download optimized PDF");
+  expect(result.bytes.length).toBeLessThanOrEqual(1_000_000);
+  expect(await dimensions(result.bytes)).toEqual([[400, 500, 0]]);
+
+  const task = getDocument({ data: Uint8Array.from(result.bytes), useSystemFonts: true });
+  try {
+    const output = await task.promise;
+    const page = await output.getPage(1);
+    const text = await page.getTextContent();
+    expect(text.items).toContainEqual(expect.objectContaining({ str: "Selectable PDF text" }));
+  } finally {
+    await task.destroy();
+  }
+});
+
+test("re-encodes supported PNG image streams and can render the optimized result", async ({ page }) => {
+  await openTool(page, "compress");
+  const pdf = await PDFDocument.create();
+  const image = await pdf.embedPng(await noiseImage(page, 540, "image/png"));
+  pdf.addPage([400, 400]).drawImage(image, { x: 0, y: 0, width: 400, height: 400 });
+  const buffer = Buffer.from(await pdf.save());
+
+  await page.getByLabel("Select PDF to compress").setInputFiles({ name: "Scan.pdf", mimeType: "application/pdf", buffer });
+  await page.getByRole("spinbutton", { name: "Target size (MB)" }).fill("0.2");
+  await page.getByRole("button", { name: "Compress to target" }).click();
+  await expect(page.getByText("Target met.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Image quality reduced/)).toBeVisible();
+  await page.getByRole("button", { name: "Compare pages" }).click();
+  await expect(page.locator('canvas[data-ready="true"]')).toHaveCount(2);
+  const result = await downloadFile(page, "Download optimized PDF");
+  expect(result.bytes.length).toBeLessThanOrEqual(200_000);
+});
+
+test("uses lossless compression when it meets the target and reports an unreachable target honestly", async ({ page }) => {
+  const original = await compressiblePdf();
+  await openTool(page, "compress");
+  await page.getByLabel("Select PDF to compress").setInputFiles(original);
+  const target = page.getByRole("spinbutton", { name: "Target size (MB)" });
+  await target.fill("0.01");
+  await page.getByRole("button", { name: "Compress to target" }).click();
+  await expect(page.getByText("Target met.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Image quality reduced/)).toHaveCount(0);
+
+  await target.fill("0.001");
+  await page.getByRole("button", { name: "Compress to target" }).click();
+  await expect(page.getByText(/Target not met/)).toBeVisible();
+  const result = await downloadFile(page, "Download optimized PDF");
+  expect(result.bytes.length).toBeGreaterThan(1_000);
+  expect(result.bytes.length).toBeLessThan(original.buffer.length);
+
+  await target.fill("1");
+  await page.getByRole("button", { name: "Compress to target" }).click();
+  await expect(page.getByText("The original already meets the target.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download optimized PDF" })).toHaveCount(0);
+});

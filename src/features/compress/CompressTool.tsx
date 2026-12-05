@@ -22,11 +22,14 @@ function savingsLabel(original: number, result: number) {
 export function CompressTool() {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [target, setTarget] = useState("");
   const [fileError, setFileError] = useState("");
   const [showPreview, setShowPreview] = useState(false);
   const { state, run, reset, cancel } = usePdfCompression();
   const result = state.status === "complete" ? state.result : null;
   const optimized = result?.optimized;
+  const targetBytes = target === "" ? undefined : Math.floor(Number(target) * 1_000_000);
+  const validTarget = targetBytes === undefined || (Number.isSafeInteger(targetBytes) && targetBytes > 0);
   const choose = () => input.current?.click();
 
   function selectFiles(files: File[]) {
@@ -60,9 +63,9 @@ export function CompressTool() {
         </p>
       )}
       {file ? (
-        <section className="workspace-panel compression-panel" aria-label="Lossless compression">
+        <section className="workspace-panel compression-panel" aria-label="Compression settings">
           <div className="panel-title panel-heading">
-            <h2>Lossless optimization</h2>
+            <h2>{targetBytes === undefined ? "Lossless optimization" : "Compress to target size"}</h2>
             {optimized && (
               <DownloadButton label="Download optimized PDF" disabled={false}
                 onClick={() => downloadFile(optimized, `${file.name.replace(/\.pdf$/i, "") || "document"}-optimized.pdf`)} />
@@ -72,9 +75,25 @@ export function CompressTool() {
             <span>{file.name}</span>
             <button type="button" className="button button-secondary" onClick={choose}>Change PDF</button>
           </div>
+          <div className="extract-field">
+            <label htmlFor="compression-target">Target size (MB)</label>
+            <input id="compression-target" className="field" type="number" min="0.000001" step="any"
+              inputMode="decimal" placeholder="Optional, e.g. 1" value={target} disabled={state.status === "running"}
+              aria-invalid={!validTarget} aria-describedby="compression-target-hint"
+              onChange={(event) => {
+                setTarget(event.target.value);
+                reset();
+                setShowPreview(false);
+              }} />
+            <p id="compression-target-hint" className={validTarget ? "panel-note" : "field-error"}>
+              {validTarget
+                ? "1 MB is 1,000,000 bytes. With a target, image quality may be reduced if lossless optimization isn’t enough."
+                : "Enter a positive target size in MB, or leave it blank for lossless optimization."}
+            </p>
+          </div>
           <dl className="compression-sizes">
             <div><dt>Original</dt><dd title={`${file.size.toLocaleString()} bytes`}>{fileSize(file.size)}</dd></div>
-            {result && (
+            {result && (optimized || targetBytes === undefined) && (
               <div><dt>{optimized ? "Optimized" : "Result"}</dt>
                 <dd title={`${result.size.toLocaleString()} bytes`}>{fileSize(result.size)}</dd></div>
             )}
@@ -82,26 +101,46 @@ export function CompressTool() {
           {state.status === "running" ? (
             <>
               <p className="panel-note" role="status">
-                {state.progress === null ? "Preparing PDF…" : `Writing optimized PDF… ${state.progress}%`}
+                {state.progress === null ? "Preparing PDF…" : state.progress.kind === "lossless"
+                  ? `Writing optimized PDF… ${state.progress.percent}%`
+                  : `Testing image compression… pass ${state.progress.attempt} of ${state.progress.total}`}
               </p>
-              <progress className="compression-progress" max={100} value={state.progress ?? undefined}
+              <progress className="compression-progress" max={100}
+                value={state.progress?.kind === "lossless" ? state.progress.percent : undefined}
                 aria-label="Compression progress" />
               <button type="button" className="button button-secondary" onClick={cancel}>Cancel compression</button>
             </>
           ) : result ? (
-            <p className="panel-note" role="status">
-              {optimized ? savingsLabel(file.size, result.size) : "This method did not make the PDF smaller. Keep your original."}
-            </p>
+            <div className="compression-result" role="status">
+              {targetBytes !== undefined && (
+                <p className="panel-note">
+                  {optimized && result.size <= targetBytes ? "Target met."
+                    : !optimized && file.size <= targetBytes ? "The original already meets the target."
+                    : `Target not met. The smallest result is ${(optimized?.size ?? file.size).toLocaleString()} bytes.`}
+                </p>
+              )}
+              {optimized ? (
+                <p className="panel-note">
+                  {savingsLabel(file.size, result.size)}{result.reducedImageQuality ? " · Image quality reduced" : ""}
+                </p>
+              ) : targetBytes === undefined && (
+                <p className="panel-note">This method did not make the PDF smaller. Keep your original.</p>
+              )}
+              {result.imageCompressionFailed && <p className="panel-note">The image compression pass could not finish.</p>}
+            </div>
           ) : (
             <>
               {state.status === "cancelled" && <p className="panel-note" role="status">Compression canceled. The original is unchanged.</p>}
-              <button type="button" className="button button-primary" onClick={() => {
+              <button type="button" className="button button-primary" disabled={!validTarget} onClick={() => {
                 setFileError("");
-                void run(file);
-              }}>Optimize PDF</button>
+                void run(file, targetBytes);
+              }}>{targetBytes === undefined ? "Optimize PDF" : "Compress to target"}</button>
             </>
           )}
-          <p className="panel-note">Keeps images at their original quality. Rewriting a signed PDF can invalidate its signature.</p>
+          <p className="panel-note">
+            {targetBytes === undefined ? "Keeps images at their original quality. " : ""}
+            Rewriting a signed PDF can invalidate its signature.
+          </p>
           {optimized && (
             <div className="compression-compare">
               <button type="button" className="button button-secondary" aria-expanded={showPreview}
