@@ -9,6 +9,7 @@ export const tools = {
   "page-numbers": { title: "Add page numbers", description: "Number all pages or just the ranges you choose.", single: true },
   protect: { title: "Protect PDF", description: "Require a password to open a PDF.", single: true },
   unlock: { title: "Unlock PDF", description: "Remove a PDF’s password when you know it.", single: true },
+  compress: { title: "Compress PDF", description: "Optimize your PDF without reducing image quality.", single: true },
 } as const;
 
 export type Tool = keyof typeof tools;

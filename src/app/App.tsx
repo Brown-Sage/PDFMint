@@ -1,5 +1,6 @@
-import { ArrowRight, Combine, FileImage, FileStack, Files, FileText, Hash, Images, Lock, LockOpen, Scissors, ShieldCheck, Stamp } from "lucide-react";
+import { ArrowRight, Combine, FileImage, FileStack, Files, FileText, Hash, Images, Lock, LockOpen, Minimize2, Scissors, ShieldCheck, Stamp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { CompressTool } from "../features/compress/CompressTool";
 import { PdfDropZone } from "../features/workspace/PdfDropZone";
 import { ImagesToPdfTool } from "../features/images/ImagesToPdfTool";
 import { PasswordTool } from "../features/password/PasswordTool";
@@ -9,7 +10,7 @@ import { currentTool, tools, type Tool } from "./tools";
 
 const icons = {
   organize: FileStack, merge: Combine, split: Scissors, extract: FileText, "images-to-pdf": FileImage, "pdf-to-images": Images,
-  watermark: Stamp, "page-numbers": Hash, protect: Lock, unlock: LockOpen,
+  watermark: Stamp, "page-numbers": Hash, protect: Lock, unlock: LockOpen, compress: Minimize2,
 };
 
 export function App() {
@@ -105,6 +106,8 @@ export function App() {
         <ImagesToPdfTool />
       ) : tool === "protect" || tool === "unlock" ? (
         <PasswordTool key={tool} tool={tool} />
+      ) : tool === "compress" ? (
+        <CompressTool />
       ) : (
         <ToolWorkspace key={tool} editor={editor} tool={tool} importStatus={importStatus} onChoose={chooseFiles} />
       )}

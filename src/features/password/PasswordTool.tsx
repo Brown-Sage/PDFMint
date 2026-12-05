@@ -85,7 +85,7 @@ export function PasswordTool({ tool }: { tool: "protect" | "unlock" }) {
                 else void run("unlocked.pdf", () => engine.unlock(file, password));
               }} />
           </div>
-          <div className="password-file">
+          <div className="tool-file">
             <span>{file.name}</span>
             <button type="button" className="button button-secondary" disabled={busy} onClick={choose}>Change PDF</button>
           </div>

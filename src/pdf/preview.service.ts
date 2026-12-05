@@ -1,4 +1,4 @@
-import { getDocument, GlobalWorkerOptions, PDFWorker } from "pdfjs-dist";
+import { getDocument, GlobalWorkerOptions, PDFWorker, type PDFDocumentProxy } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -19,10 +19,14 @@ export async function preparePreview() {
   await getPreviewWorker();
 }
 
-export async function openPdf(file: File) {
+export async function openPdf(file: Blob, signal?: AbortSignal) {
+  signal?.throwIfAborted();
   const worker = await getPreviewWorker();
+  signal?.throwIfAborted();
+  const data = new Uint8Array(await file.arrayBuffer());
+  signal?.throwIfAborted();
   const task = getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
+    data,
     worker,
     cMapUrl: `${assetRoot}cmaps/`,
     cMapPacked: true,
@@ -32,8 +36,15 @@ export async function openPdf(file: File) {
     disableWorkerRendering: true,
   });
 
+  let abort: (() => void) | undefined;
+  const loading = signal ? new Promise<PDFDocumentProxy>((resolve, reject) => {
+    abort = () => reject(signal.reason);
+    signal.addEventListener("abort", abort, { once: true });
+    task.promise.then(resolve, reject);
+  }) : task.promise;
   try {
-    const pdf = await task.promise;
+    const pdf = await loading;
+    signal?.throwIfAborted();
     if (pdf.numPages === 0) {
       throw new Error("This PDF has no pages.");
     }
@@ -41,5 +52,7 @@ export async function openPdf(file: File) {
   } catch (error) {
     await task.destroy().catch(() => undefined);
     throw error;
+  } finally {
+    if (abort) signal?.removeEventListener("abort", abort);
   }
 }
