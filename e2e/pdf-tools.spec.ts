@@ -130,3 +130,27 @@ test("an export failure keeps organizer edits available for retry", async ({ pag
   const { bytes } = await downloadFile(page, "Download PDF · 2 pages");
   expect(await dimensions(bytes)).toEqual([[200, 300, 0], [230, 330, 0]]);
 });
+
+test("converts JPG and PNG images in the selected order without a network connection", async ({ page, context }) => {
+  await openTool(page, "images-to-pdf", "Choose images");
+  const images = await page.evaluate(() => [
+    { name: "Portrait.png", type: "image/png", width: 100, height: 200 },
+    { name: "Landscape.jpg", type: "image/jpeg", width: 240, height: 120 },
+  ].map(({ name, type, width, height }) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const drawing = canvas.getContext("2d")!;
+    drawing.fillStyle = "blue";
+    drawing.fillRect(0, 0, width, height);
+    return { name, mimeType: type, base64: canvas.toDataURL(type).split(",")[1] };
+  }));
+  await context.setOffline(true);
+  await page.getByLabel("Select image files").setInputFiles(images.map(({ base64, ...image }) => ({
+    ...image, buffer: Buffer.from(base64, "base64"),
+  })));
+  await page.getByRole("button", { name: "Move Landscape.jpg earlier" }).click();
+  const result = await downloadFile(page, "Download PDF");
+  expect(result.name).toBe("images.pdf");
+  expect(await dimensions(result.bytes)).toEqual([[180, 90, 0], [75, 150, 0]]);
+});

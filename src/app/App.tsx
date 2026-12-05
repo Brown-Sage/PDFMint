@@ -1,11 +1,12 @@
-import { ArrowRight, Combine, FileStack, Files, FileText, Scissors, ShieldCheck } from "lucide-react";
+import { ArrowRight, Combine, FileImage, FileStack, Files, FileText, Scissors, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PdfDropZone } from "../features/workspace/PdfDropZone";
+import { ImagesToPdfTool } from "../features/images/ImagesToPdfTool";
 import { ToolWorkspace } from "../features/workspace/ToolWorkspace";
 import { usePdfWorkspace } from "../features/workspace/usePdfWorkspace";
 import { currentTool, tools, type Tool } from "./tools";
 
-const icons = { organize: FileStack, merge: Combine, split: Scissors, extract: FileText };
+const icons = { organize: FileStack, merge: Combine, split: Scissors, extract: FileText, "images-to-pdf": FileImage };
 
 export function App() {
   const [tool, setTool] = useState(currentTool);
@@ -96,6 +97,8 @@ export function App() {
             </div>
           </section>
         </main>
+      ) : tool === "images-to-pdf" ? (
+        <ImagesToPdfTool />
       ) : (
         <ToolWorkspace key={tool} editor={editor} tool={tool} importStatus={importStatus} onChoose={chooseFiles} />
       )}

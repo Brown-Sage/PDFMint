@@ -1,4 +1,3 @@
-import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { tools, type Tool } from "../../app/tools";
 import { ExtractTool } from "../extract/ExtractTool";
@@ -7,6 +6,7 @@ import { OrganizeTool } from "../organize/OrganizeTool";
 import { SplitTool } from "../split/SplitTool";
 import { PdfDropZone } from "./PdfDropZone";
 import { SourceList } from "./SourceList";
+import { ToolFrame } from "./ToolFrame";
 import type { PdfWorkspace } from "./usePdfWorkspace";
 
 interface ToolWorkspaceProps {
@@ -23,20 +23,7 @@ export function ToolWorkspace({ tool, editor, importStatus, onChoose }: ToolWork
   const source = sources.find(({ id }) => id === sourceId) ?? sources.at(-1);
 
   return (
-    <main className="shell workspace">
-      <nav className="breadcrumbs" aria-label="Breadcrumb">
-        <a href="#">PDF tools</a>
-        <ChevronRight size={15} aria-hidden="true" />
-        <span aria-current="page">{title}</span>
-      </nav>
-
-      <div className="workspace-heading">
-        <div>
-          <h1>{title}</h1>
-          <p>{description}</p>
-        </div>
-      </div>
-
+    <ToolFrame tool={tool}>
       {errors.length > 0 && (
         <div className="error-panel" role="alert">
           <ul>{errors.map((error, index) => <li key={index}>{error}</li>)}</ul>
@@ -79,6 +66,6 @@ export function ToolWorkspace({ tool, editor, importStatus, onChoose }: ToolWork
           )}
         </div>
       )}
-    </main>
+    </ToolFrame>
   );
 }

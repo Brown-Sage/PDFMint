@@ -3,6 +3,7 @@ export const tools = {
   merge: { title: "Merge PDFs", description: "Combine multiple files into one PDF.", single: false },
   split: { title: "Split PDF", description: "Save page ranges as separate files.", single: true },
   extract: { title: "Extract pages", description: "Save selected pages as a new PDF.", single: true },
+  "images-to-pdf": { title: "Images to PDF", description: "Combine JPG and PNG images into a PDF.", single: false },
 } as const;
 
 export type Tool = keyof typeof tools;

@@ -8,6 +8,7 @@ A browser-based PDF workspace. Documents are processed on your device.
 | **Merge PDFs** | Arrange complete PDFs and merge them in that order. |
 | **Split PDF** | Export one PDF per range. Multiple ranges download together as a ZIP. |
 | **Extract pages** | Select thumbnails or enter page ranges to export one PDF in source order. |
+| **Images to PDF** | Arrange JPG and PNG images, then export one image per page at its natural aspect ratio. |
 
 ## Run locally
 

@@ -4,12 +4,13 @@ import { useState } from "react";
 interface PdfDropZoneProps {
   disabled: boolean;
   single?: boolean;
+  images?: boolean;
   status?: string;
   onChoose: () => void;
   onDrop: (files: File[]) => void;
 }
 
-export function PdfDropZone({ disabled, single = false, status, onChoose, onDrop }: PdfDropZoneProps) {
+export function PdfDropZone({ disabled, single = false, images = false, status, onChoose, onDrop }: PdfDropZoneProps) {
   const [dragging, setDragging] = useState(false);
 
   return (
@@ -24,7 +25,7 @@ export function PdfDropZone({ disabled, single = false, status, onChoose, onDrop
         }
       }}
       onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
           setDragging(false);
         }
       }}
@@ -35,12 +36,12 @@ export function PdfDropZone({ disabled, single = false, status, onChoose, onDrop
       }}
     >
       <span className="drop-icon"><Upload size={23} aria-hidden="true" /></span>
-      <p className="drop-title">{single ? "Drop a PDF here" : "Drop your PDFs here"}</p>
+      <p className="drop-title">{images ? "Drop your images here" : single ? "Drop a PDF here" : "Drop your PDFs here"}</p>
       <p className="drop-description" role="status">
-        {status ?? (single ? "Open a PDF to select its pages." : "Choose one or more PDF files.")}
+        {status ?? (images ? "JPG and PNG files" : single ? "Open a PDF to select its pages." : "Choose one or more PDF files.")}
       </p>
       <button className="button button-primary" type="button" onClick={onChoose} disabled={disabled}>
-        {single ? "Choose a PDF" : "Choose PDFs"}
+        {images ? "Choose images" : single ? "Choose a PDF" : "Choose PDFs"}
       </button>
     </div>
   );

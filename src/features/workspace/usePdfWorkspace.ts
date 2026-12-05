@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PasswordException, type PDFDocumentProxy } from "pdfjs-dist";
+import { downloadFile } from "../../app/download";
 import { exportPages, prepareExport } from "../../pdf/export-client";
 import type { PdfOutput } from "../../pdf/export.service";
 import { createPagePlan, moveItems, type PlannedPage } from "../../pdf/page-plan";
@@ -158,12 +159,7 @@ export function usePdfWorkspace() {
         outputs,
       });
       const type = outputs.length === 1 ? "application/pdf" : "application/zip";
-      const url = URL.createObjectURL(new Blob([bytes], { type }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = fileName;
-      link.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      downloadFile(new Blob([bytes], { type }), fileName);
       setNotice("Download started.");
     } catch (error) {
       setErrors([error instanceof Error ? error.message : "Could not export the PDF. Try again."]);

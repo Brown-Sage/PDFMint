@@ -1,7 +1,9 @@
 import type { ExportRequest } from "./export.service";
-import type { ExportResult } from "./export.worker";
+import type { ExportJob, ExportResult } from "./export.worker";
+import type { ImagePdfRequest } from "./images-to-pdf.service";
 
 let workerReady: Promise<Worker> | undefined;
+let exportQueue = Promise.resolve();
 
 function getExportWorker() {
   workerReady ??= new Promise<Worker>((resolve, reject) => {
@@ -32,7 +34,21 @@ export async function prepareExport() {
   await getExportWorker();
 }
 
-export async function exportPages(request: ExportRequest): Promise<ArrayBuffer> {
+export function exportPages(request: ExportRequest) {
+  return runExport({ ...request, kind: "pages" });
+}
+
+export function exportImages(request: ImagePdfRequest) {
+  return runExport({ ...request, kind: "images" });
+}
+
+function runExport(request: ExportJob): Promise<ArrayBuffer> {
+  const result = exportQueue.then(() => sendExport(request));
+  exportQueue = result.then(() => undefined, () => undefined);
+  return result;
+}
+
+async function sendExport(request: ExportJob): Promise<ArrayBuffer> {
   const worker = await getExportWorker();
 
   return new Promise((resolve, reject) => {
