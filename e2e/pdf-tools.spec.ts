@@ -154,3 +154,24 @@ test("converts JPG and PNG images in the selected order without a network connec
   expect(result.name).toBe("images.pdf");
   expect(await dimensions(result.bytes)).toEqual([[180, 90, 0], [75, 150, 0]]);
 });
+
+test("exports PDF pages as rotated, correctly sized PNGs and a single JPG", async ({ page, context }) => {
+  await openTool(page, "pdf-to-images");
+  await context.setOffline(true);
+  await page.getByLabel("Select PDF files").setInputFiles(report);
+  await page.getByRole("textbox", { name: "Page ranges" }).fill("1-2");
+  const archive = await downloadFile(page, "Download 2 images as ZIP");
+  expect(archive.name).toBe("pdf-pages.zip");
+  const images = unzipSync(archive.bytes);
+  expect(Object.keys(images)).toEqual(["page-001.png", "page-002.png"]);
+  expect(Object.values(images).map((image) => {
+    const bytes = Buffer.from(image);
+    expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+  })).toEqual([[400, 600], [640, 440]]);
+  await page.getByRole("textbox", { name: "Page ranges" }).fill("3");
+  await page.getByLabel("Format").selectOption("jpg");
+  const image = await downloadFile(page, "Download JPG");
+  expect(image.name).toBe("page-003.jpg");
+  expect(image.bytes.subarray(0, 2).toString("hex")).toBe("ffd8");
+});

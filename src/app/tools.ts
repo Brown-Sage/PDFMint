@@ -4,6 +4,7 @@ export const tools = {
   split: { title: "Split PDF", description: "Save page ranges as separate files.", single: true },
   extract: { title: "Extract pages", description: "Save selected pages as a new PDF.", single: true },
   "images-to-pdf": { title: "Images to PDF", description: "Combine JPG and PNG images into a PDF.", single: false },
+  "pdf-to-images": { title: "PDF to images", description: "Export PDF pages as JPG or PNG images.", single: true },
 } as const;
 
 export type Tool = keyof typeof tools;

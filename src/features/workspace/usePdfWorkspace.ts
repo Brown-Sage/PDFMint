@@ -146,20 +146,25 @@ export function usePdfWorkspace() {
   }
 
   async function download(outputs: PdfOutput[], fileName: string) {
-    if (busy.current || outputs.length === 0 || outputs.some(({ pages }) => pages.length === 0)) return;
+    if (outputs.length === 0 || outputs.some(({ pages }) => pages.length === 0)) return;
+    await downloadGenerated(fileName, async () => {
+      const bytes = await exportPages({
+        sources: sources.map(({ id, file }) => ({ id, file })),
+        outputs,
+      });
+      return new Blob([bytes], { type: outputs.length === 1 ? "application/pdf" : "application/zip" });
+    });
+  }
 
+  async function downloadGenerated(fileName: string, generate: () => Promise<Blob>) {
+    if (busy.current) return;
     busy.current = true;
     setJob("exporting");
     setErrors([]);
     setNotice("");
 
     try {
-      const bytes = await exportPages({
-        sources: sources.map(({ id, file }) => ({ id, file })),
-        outputs,
-      });
-      const type = outputs.length === 1 ? "application/pdf" : "application/zip";
-      downloadFile(new Blob([bytes], { type }), fileName);
+      downloadFile(await generate(), fileName);
       setNotice("Download started.");
     } catch (error) {
       setErrors([error instanceof Error ? error.message : "Could not export the PDF. Try again."]);
@@ -172,7 +177,7 @@ export function usePdfWorkspace() {
   return {
     sources, pages, engine, job, errors, notice,
     canUndo: history.length > 0,
-    addFiles, removeSource, moveSource, editPages, undo, download,
+    addFiles, removeSource, moveSource, editPages, undo, download, downloadGenerated,
   };
 }
 

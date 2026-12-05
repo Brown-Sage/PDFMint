@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { tools, type Tool } from "../../app/tools";
 import { ExtractTool } from "../extract/ExtractTool";
+import { PdfToImagesTool } from "../images/PdfToImagesTool";
 import { MergeTool } from "../merge/MergeTool";
 import { OrganizeTool } from "../organize/OrganizeTool";
 import { SplitTool } from "../split/SplitTool";
@@ -57,11 +58,9 @@ export function ToolWorkspace({ tool, editor, importStatus, onChoose }: ToolWork
                   </select>
                 </label>
               )}
-              {tool === "split" ? (
-                <SplitTool key={source.id} source={source} editor={editor} />
-              ) : (
-                <ExtractTool key={source.id} source={source} editor={editor} />
-              )}
+              {tool === "split" && <SplitTool key={source.id} source={source} editor={editor} />}
+              {tool === "extract" && <ExtractTool key={source.id} source={source} editor={editor} />}
+              {tool === "pdf-to-images" && <PdfToImagesTool key={source.id} source={source} editor={editor} />}
             </section>
           )}
         </div>
