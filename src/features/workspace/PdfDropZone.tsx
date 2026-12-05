@@ -1,0 +1,47 @@
+import { Upload } from "lucide-react";
+import { useState } from "react";
+
+interface PdfDropZoneProps {
+  disabled: boolean;
+  single?: boolean;
+  status?: string;
+  onChoose: () => void;
+  onDrop: (files: File[]) => void;
+}
+
+export function PdfDropZone({ disabled, single = false, status, onChoose, onDrop }: PdfDropZoneProps) {
+  const [dragging, setDragging] = useState(false);
+
+  return (
+    <div
+      className="drop-zone"
+      data-dragging={dragging && !disabled}
+      onDragOver={(event) => {
+        event.preventDefault();
+        if (event.dataTransfer.types.includes("Files")) {
+          setDragging(true);
+          event.dataTransfer.dropEffect = disabled ? "none" : "copy";
+        }
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setDragging(false);
+        }
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setDragging(false);
+        if (!disabled) onDrop(Array.from(event.dataTransfer.files));
+      }}
+    >
+      <span className="drop-icon"><Upload size={23} aria-hidden="true" /></span>
+      <p className="drop-title">{single ? "Drop a PDF here" : "Drop your PDFs here"}</p>
+      <p className="drop-description" role="status">
+        {status ?? (single ? "Open a PDF to select its pages." : "Choose one or more PDF files.")}
+      </p>
+      <button className="button button-primary" type="button" onClick={onChoose} disabled={disabled}>
+        {single ? "Choose a PDF" : "Choose PDFs"}
+      </button>
+    </div>
+  );
+}

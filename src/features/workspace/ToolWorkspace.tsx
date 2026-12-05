@@ -1,0 +1,84 @@
+import { ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { tools, type Tool } from "../../app/tools";
+import { ExtractTool } from "../extract/ExtractTool";
+import { MergeTool } from "../merge/MergeTool";
+import { OrganizeTool } from "../organize/OrganizeTool";
+import { SplitTool } from "../split/SplitTool";
+import { PdfDropZone } from "./PdfDropZone";
+import { SourceList } from "./SourceList";
+import type { PdfWorkspace } from "./usePdfWorkspace";
+
+interface ToolWorkspaceProps {
+  tool: Tool;
+  editor: PdfWorkspace;
+  importStatus?: string;
+  onChoose: () => void;
+}
+
+export function ToolWorkspace({ tool, editor, importStatus, onChoose }: ToolWorkspaceProps) {
+  const [sourceId, setSourceId] = useState("");
+  const { title, description, single } = tools[tool];
+  const { sources, engine, job, errors, notice, addFiles } = editor;
+  const source = sources.find(({ id }) => id === sourceId) ?? sources.at(-1);
+
+  return (
+    <main className="shell workspace">
+      <nav className="breadcrumbs" aria-label="Breadcrumb">
+        <a href="#">PDF tools</a>
+        <ChevronRight size={15} aria-hidden="true" />
+        <span aria-current="page">{title}</span>
+      </nav>
+
+      <div className="workspace-heading">
+        <div>
+          <h1>{title}</h1>
+          <p>{description}</p>
+        </div>
+      </div>
+
+      {errors.length > 0 && (
+        <div className="error-panel" role="alert">
+          <ul>{errors.map((error, index) => <li key={index}>{error}</li>)}</ul>
+        </div>
+      )}
+      <p className="job-status" role="status">
+        {job === "importing" ? "Reading PDFs…" : job === "exporting" ? "Preparing your download…" : notice}
+      </p>
+
+      {sources.length === 0 ? (
+        <PdfDropZone
+          single={single}
+          disabled={engine !== "ready" || job !== null}
+          status={importStatus}
+          onChoose={onChoose}
+          onDrop={(files) => void addFiles(files)}
+        />
+      ) : (
+        <div className="workspace-layout">
+          <SourceList editor={editor} single={single} reorder={tool === "merge"} onChoose={onChoose} />
+          {tool === "merge" && <MergeTool editor={editor} />}
+          {tool === "organize" && <OrganizeTool editor={editor} />}
+          {single && source && (
+            <section className="workspace-panel pages-panel" aria-label={title}>
+              {sources.length > 1 && (
+                <label className="source-picker">
+                  Open PDF
+                  <select className="field" value={source.id} disabled={job !== null}
+                    onChange={(event) => setSourceId(event.target.value)}>
+                    {sources.map(({ id, file }) => <option key={id} value={id}>{file.name}</option>)}
+                  </select>
+                </label>
+              )}
+              {tool === "split" ? (
+                <SplitTool key={source.id} source={source} editor={editor} />
+              ) : (
+                <ExtractTool key={source.id} source={source} editor={editor} />
+              )}
+            </section>
+          )}
+        </div>
+      )}
+    </main>
+  );
+}

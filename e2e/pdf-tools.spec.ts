@@ -1,0 +1,132 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Page } from "@playwright/test";
+import { unzipSync } from "fflate";
+import { degrees, PDFDocument, rgb } from "pdf-lib";
+
+type PageDimensions = [width: number, height: number, rotation: number];
+
+async function samplePdf(name: string, dimensions: PageDimensions[]) {
+  const pdf = await PDFDocument.create();
+  for (const [width, height, angle] of dimensions) {
+    const page = pdf.addPage([width, height]);
+    page.setRotation(degrees(angle));
+    page.drawRectangle({ x: 20, y: 20, width: width - 40, height: height - 40, color: rgb(0.1, 0.3, 0.8) });
+  }
+  return { name, mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) };
+}
+
+const report = await samplePdf("Report.pdf", [[200, 300, 0], [220, 320, 90], [230, 330, 0]]);
+const appendix = await samplePdf("Appendix.pdf", [[240, 160, 0]]);
+
+async function openTool(page: Page, tool: string, chooseLabel = "Choose a PDF") {
+  await page.goto(tool ? `./#${tool}` : "./");
+  await expect(page.getByRole("button", { name: chooseLabel, exact: true })).toBeEnabled();
+}
+
+async function downloadFile(page: Page, label: string) {
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: label, exact: true }).click();
+  const download = await downloadEvent;
+  return { name: download.suggestedFilename(), bytes: await readFile(await download.path()) };
+}
+
+async function dimensions(bytes: Uint8Array): Promise<PageDimensions[]> {
+  const pdf = await PDFDocument.load(bytes);
+  return pdf.getPages().map((page) => [page.getWidth(), page.getHeight(), page.getRotation().angle]);
+}
+
+test("organizes PDFs offline, then exports the edited order and rotation after undo", async ({ page, context }) => {
+  await openTool(page, "", "Choose PDFs");
+  await context.setOffline(true);
+  await page.getByLabel("Select PDF files").setInputFiles([report, appendix]);
+  await expect(page.getByRole("heading", { name: "Organize PDF", exact: true })).toBeVisible();
+  await expect(page.locator('canvas[data-ready="true"]')).toHaveCount(4);
+
+  await page.getByRole("checkbox", { name: "Select page 2 of Report.pdf" }).check();
+  await page.getByRole("button", { name: "Rotate 90°" }).click();
+  await page.getByRole("spinbutton", { name: "Move to output position" }).fill("4");
+  await page.getByRole("button", { name: "Move to", exact: true }).click();
+  await page.getByRole("button", { name: "Remove from output" }).click();
+  await expect(page.getByRole("button", { name: "Download PDF · 3 pages" })).toBeEnabled();
+  await page.getByRole("button", { name: "Undo" }).click();
+
+  const cards = page.locator(".page-card");
+  await cards.nth(3).locator("[draggable]").dragTo(cards.nth(1));
+  await expect(cards.nth(1).getByRole("checkbox", { name: "Select page 2 of Report.pdf" })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+
+  const { name, bytes } = await downloadFile(page, "Download PDF · 4 pages");
+  expect(name).toBe("organized.pdf");
+  expect(await dimensions(bytes)).toEqual([[200, 300, 0], [230, 330, 0], [240, 160, 0], [220, 320, 180]]);
+});
+
+test("merges complete files in the chosen source order", async ({ page }) => {
+  await openTool(page, "merge", "Choose PDFs");
+  await page.getByLabel("Select PDF files").setInputFiles([report, appendix, {
+    name: "Broken.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a PDF"),
+  }]);
+  await expect(page.getByRole("alert")).toContainText("Broken.pdf");
+  await page.getByRole("button", { name: "Move Appendix.pdf up" }).click();
+  const { name, bytes } = await downloadFile(page, "Merge & download · 4 pages");
+  expect(name).toBe("merged.pdf");
+  expect((await dimensions(bytes)).map(([width]) => width)).toEqual([240, 200, 220, 230]);
+});
+
+test("validates mobile split ranges and downloads one PDF per range in a ZIP", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await openTool(page, "split");
+  await page.getByLabel("Select PDF files").setInputFiles(report);
+  await page.getByRole("textbox", { name: "Page range 1" }).fill("1-9");
+  await expect(page.getByRole("button", { name: "Download PDF", exact: true })).toBeDisabled();
+  await page.getByRole("textbox", { name: "Page range 1" }).fill("1-2");
+  await page.getByRole("button", { name: "Add range" }).click();
+  await page.getByRole("textbox", { name: "Page range 2" }).fill("3");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+
+  const { name, bytes } = await downloadFile(page, "Download 2 PDFs as ZIP");
+  expect(name).toBe("split-pdfs.zip");
+  const outputs = unzipSync(bytes);
+  expect(Object.keys(outputs)).toEqual(["01-pages-1-2.pdf", "02-pages-3.pdf"]);
+  expect(await dimensions(outputs["01-pages-1-2.pdf"])).toEqual([[200, 300, 0], [220, 320, 90]]);
+  expect(await dimensions(outputs["02-pages-3.pdf"])).toEqual([[230, 330, 0]]);
+});
+
+test("keeps extraction checkboxes and typed ranges in sync", async ({ page }) => {
+  await openTool(page, "extract");
+  await page.getByLabel("Select PDF files").setInputFiles(report);
+  const ranges = page.getByRole("textbox", { name: "Page ranges" });
+  await ranges.fill("3, 1");
+  await expect(page.getByRole("checkbox", { name: "Select page 3 of Report.pdf" })).toBeChecked();
+  await page.getByRole("checkbox", { name: "Select page 1 of Report.pdf" }).uncheck();
+  await expect(ranges).toHaveValue("3");
+  await page.getByRole("checkbox", { name: "Select page 2 of Report.pdf" }).check();
+  await expect(ranges).toHaveValue("2-3");
+  const { bytes } = await downloadFile(page, "Download PDF · 2 pages");
+  expect(await dimensions(bytes)).toEqual([[220, 320, 90], [230, 330, 0]]);
+});
+
+test("an export failure keeps organizer edits available for retry", async ({ page }) => {
+  await page.addInitScript(() => {
+    const send = Worker.prototype.postMessage;
+    let failed = false;
+    Worker.prototype.postMessage = function (message: unknown, options?: unknown) {
+      if (!failed && message && typeof message === "object" && "outputs" in message) {
+        failed = true;
+        queueMicrotask(() => this.dispatchEvent(new MessageEvent("message", {
+          data: { ok: false, message: "Test export failure" },
+        })));
+      } else {
+        Reflect.apply(send, this, [message, options]);
+      }
+    };
+  });
+  await openTool(page, "organize", "Choose PDFs");
+  await page.getByLabel("Select PDF files").setInputFiles(report);
+  await page.getByRole("checkbox", { name: "Select page 2 of Report.pdf" }).check();
+  await page.getByRole("button", { name: "Remove from output" }).click();
+  await page.getByRole("button", { name: "Download PDF · 2 pages" }).click();
+  await expect(page.getByRole("alert")).toContainText("Test export failure");
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+  const { bytes } = await downloadFile(page, "Download PDF · 2 pages");
+  expect(await dimensions(bytes)).toEqual([[200, 300, 0], [230, 330, 0]]);
+});

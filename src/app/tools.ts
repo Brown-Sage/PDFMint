@@ -1,0 +1,13 @@
+export const tools = {
+  organize: { title: "Organize PDF", description: "Reorder, rotate, and remove pages.", single: false },
+  merge: { title: "Merge PDFs", description: "Combine multiple files into one PDF.", single: false },
+  split: { title: "Split PDF", description: "Save page ranges as separate files.", single: true },
+  extract: { title: "Extract pages", description: "Save selected pages as a new PDF.", single: true },
+} as const;
+
+export type Tool = keyof typeof tools;
+
+export function currentTool(): Tool | null {
+  const hash = window.location.hash.slice(1);
+  return Object.hasOwn(tools, hash) ? hash as Tool : null;
+}

@@ -1,0 +1,46 @@
+# PDF Workbench
+
+A browser-based PDF workspace. Documents are processed on your device.
+
+| Tool | What it does |
+| --- | --- |
+| **Organize PDF** | Rearrange, rotate, or remove pages from one or more PDFs. Undo page edits before exporting. |
+| **Merge PDFs** | Arrange complete PDFs and merge them in that order. |
+| **Split PDF** | Export one PDF per range. Multiple ranges download together as a ZIP. |
+| **Extract pages** | Select thumbnails or enter page ranges to export one PDF in source order. |
+
+## Run locally
+
+Use Node.js 22.13+ on the Node 22 release line, or Node.js 24+.
+
+```sh
+npm ci --include=dev
+npm run dev
+```
+
+Drop files on the home screen to open the organizer, or choose a specific tool. To try the production build locally:
+
+```sh
+npm run build
+npm run preview
+```
+
+The `dist/` directory is ready for a static web host, including sites served from a subdirectory. The GitHub Actions workflow verifies the build and publishes `dist/` as a workflow artifact.
+
+## Checks
+
+```sh
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+## How it works
+
+- `src/features/workspace` owns shared import and export state, while each tool handles its own controls.
+- `src/pdf/page-plan.ts` describes the output order for the preview and exporter.
+- `src/pdf/preview.service.ts` reads local files using PDF.js.
+- `src/pdf/export.worker.ts` runs the `pdf-lib` export off the UI thread.
+
+For the offline demo, open the production preview, wait for **Choose PDFs** to become available, and go offline before adding the files. The page needs an initial load, and some PDFs may need additional viewer assets for previews. Page exports do not support encrypted input or guarantee preservation of interactive forms, bookmarks, or digital signatures.
