@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
 import { decodePDFRawStream, degrees, PDFArray, PDFDocument, PDFRawStream, rgb } from "pdf-lib";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 type PageDimensions = [width: number, height: number, rotation: number];
 
@@ -215,4 +216,28 @@ test("numbers only selected pages and uses the starting number on the first sele
   expect(commands[1]).toContain("<39> Tj");
   expect(commands[2]).toContain("<3130> Tj");
   expect(await dimensions(result.bytes)).toEqual([[200, 300, 0], [220, 320, 90], [230, 330, 0]]);
+});
+
+test("creates an AES-256 protected PDF that can only be opened with the supplied password", async ({ page, context }) => {
+  await openTool(page, "protect");
+  await page.getByLabel("Select PDF to protect").setInputFiles(report);
+  await page.getByLabel("New password", { exact: true }).fill("test-only-passphrase");
+  await page.getByLabel("Confirm password", { exact: true }).fill("mismatch");
+  await expect(page.getByRole("button", { name: "Download protected PDF" })).toBeDisabled();
+  await page.getByLabel("Confirm password", { exact: true }).fill("test-only-passphrase");
+  await expect(page.getByRole("button", { name: "Download protected PDF" })).toBeEnabled();
+  await context.setOffline(true);
+
+  const result = await downloadFile(page, "Download protected PDF");
+  expect(result.name).toBe("protected.pdf");
+  const source = result.bytes.toString("latin1");
+  expect(source).toMatch(/\/Encrypt\s+\d+\s+\d+\s+R/);
+  expect(source).toMatch(/\/CFM\s*\/AESV3/);
+
+  const locked = getDocument({ data: Uint8Array.from(result.bytes) });
+  await expect(locked.promise).rejects.toMatchObject({ name: "PasswordException" });
+  await locked.destroy();
+  const unlocked = getDocument({ data: Uint8Array.from(result.bytes), password: "test-only-passphrase" });
+  expect((await unlocked.promise).numPages).toBe(3);
+  await unlocked.destroy();
 });

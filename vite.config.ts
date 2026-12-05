@@ -21,6 +21,10 @@ export default defineConfig({
           src: "node_modules/pdfjs-dist/{cmaps,iccs,standard_fonts,wasm}",
           dest: "pdfjs",
         },
+        {
+          src: "node_modules/@mssio/qpdf-wasm/{LICENSE,THIRD_PARTY_NOTICES.md}",
+          dest: "licenses/qpdf",
+        },
       ],
     }),
   ],

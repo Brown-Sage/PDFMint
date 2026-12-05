@@ -12,9 +12,10 @@
     "test:e2e": "playwright test"
   },
   "engines": {
-    "node": "^22.13.0 || >=24.0.0"
+    "node": ">=24.0.0"
   },
   "dependencies": {
+    "@mssio/qpdf-wasm": "^1.1.0",
     "fflate": "^0.8.3",
     "lucide-react": "^1.88.0",
     "pdf-lib": "^1.17.1",

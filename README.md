@@ -12,10 +12,11 @@ A browser-based PDF workspace. Documents are processed on your device.
 | **PDF to images** | Export selected or all pages in JPG or PNG, at up to 216 pixels per PDF inch. Multi-page exports download as a ZIP. Images are limited to 24 megapixels and 8,192 pixels per side, and batches to 256 MB of encoded images. |
 | **Add watermark** | Preview and stamp a diagonal text watermark on every page, with adjustable opacity. Supports Latin text and common punctuation. |
 | **Add page numbers** | Preview and number all or selected pages with a starting number and placement of your choice. |
+| **Protect PDF** | Encrypt a PDF with a password using AES-256. The qpdf engine runs in a browser worker. |
 
 ## Run locally
 
-Use Node.js 22.13+ on the Node 22 release line, or Node.js 24+.
+Use Node.js 24 or newer.
 
 ```sh
 npm ci --include=dev

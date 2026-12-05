@@ -7,6 +7,7 @@ export const tools = {
   "pdf-to-images": { title: "PDF to images", description: "Export PDF pages as JPG or PNG images.", single: true },
   watermark: { title: "Add watermark", description: "Stamp text across every page of a PDF.", single: true },
   "page-numbers": { title: "Add page numbers", description: "Number all pages or just the ranges you choose.", single: true },
+  protect: { title: "Protect PDF", description: "Require a password to open a PDF.", single: true },
 } as const;
 
 export type Tool = keyof typeof tools;
