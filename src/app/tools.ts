@@ -5,6 +5,7 @@ export const tools = {
   extract: { title: "Extract pages", description: "Save selected pages as a new PDF.", single: true },
   "images-to-pdf": { title: "Images to PDF", description: "Combine JPG and PNG images into a PDF.", single: false },
   "pdf-to-images": { title: "PDF to images", description: "Export PDF pages as JPG or PNG images.", single: true },
+  watermark: { title: "Add watermark", description: "Stamp text across every page of a PDF.", single: true },
 } as const;
 
 export type Tool = keyof typeof tools;

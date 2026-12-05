@@ -514,6 +514,18 @@ h1, h2, p, figure {
   font-weight: 650;
 }
 
+.stamp-preview {
+  margin-top: 14px;
+}
+
+.stamp-preview-page {
+  max-width: 280px;
+}
+
+.stamp-preview-page .thumbnail {
+  margin-top: 8px;
+}
+
 .thumbnail-placeholder {
   display: grid;
   justify-items: center;

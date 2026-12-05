@@ -1,6 +1,7 @@
 import type { ExportRequest } from "./export.service";
 import type { ExportJob, ExportResult } from "./export.worker";
 import type { ImagePdfRequest } from "./images-to-pdf.service";
+import type { StampRequest } from "./stamp.service";
 
 let workerReady: Promise<Worker> | undefined;
 let exportQueue = Promise.resolve();
@@ -40,6 +41,10 @@ export function exportPages(request: ExportRequest) {
 
 export function exportImages(request: ImagePdfRequest) {
   return runExport({ ...request, kind: "images" });
+}
+
+export function exportStamp(request: StampRequest) {
+  return runExport({ ...request, kind: "stamp" });
 }
 
 function runExport(request: ExportJob): Promise<ArrayBuffer> {

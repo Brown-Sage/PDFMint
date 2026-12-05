@@ -5,6 +5,7 @@ import { PdfToImagesTool } from "../images/PdfToImagesTool";
 import { MergeTool } from "../merge/MergeTool";
 import { OrganizeTool } from "../organize/OrganizeTool";
 import { SplitTool } from "../split/SplitTool";
+import { WatermarkTool } from "../stamp/WatermarkTool";
 import { PdfDropZone } from "./PdfDropZone";
 import { SourceList } from "./SourceList";
 import { ToolFrame } from "./ToolFrame";
@@ -61,6 +62,7 @@ export function ToolWorkspace({ tool, editor, importStatus, onChoose }: ToolWork
               {tool === "split" && <SplitTool key={source.id} source={source} editor={editor} />}
               {tool === "extract" && <ExtractTool key={source.id} source={source} editor={editor} />}
               {tool === "pdf-to-images" && <PdfToImagesTool key={source.id} source={source} editor={editor} />}
+              {tool === "watermark" && <WatermarkTool key={source.id} source={source} editor={editor} />}
             </section>
           )}
         </div>

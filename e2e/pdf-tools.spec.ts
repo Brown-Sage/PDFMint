@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
-import { degrees, PDFDocument, rgb } from "pdf-lib";
+import { decodePDFRawStream, degrees, PDFArray, PDFDocument, PDFRawStream, rgb } from "pdf-lib";
 
 type PageDimensions = [width: number, height: number, rotation: number];
 
@@ -33,6 +33,17 @@ async function downloadFile(page: Page, label: string) {
 async function dimensions(bytes: Uint8Array): Promise<PageDimensions[]> {
   const pdf = await PDFDocument.load(bytes);
   return pdf.getPages().map((page) => [page.getWidth(), page.getHeight(), page.getRotation().angle]);
+}
+
+async function pageCommands(bytes: Uint8Array) {
+  const pdf = await PDFDocument.load(bytes);
+  return pdf.getPages().map((page) => {
+    const contents = page.node.Contents();
+    if (!(contents instanceof PDFArray)) throw new Error("Expected PDF content streams.");
+    return Array.from({ length: contents.size() }, (_, index) =>
+      new TextDecoder().decode(decodePDFRawStream(contents.lookup(index, PDFRawStream)).decode()),
+    ).join("\n");
+  });
 }
 
 test("organizes PDFs offline, then exports the edited order and rotation after undo", async ({ page, context }) => {
@@ -174,4 +185,18 @@ test("exports PDF pages as rotated, correctly sized PNGs and a single JPG", asyn
   const image = await downloadFile(page, "Download JPG");
   expect(image.name).toBe("page-003.jpg");
   expect(image.bytes.subarray(0, 2).toString("hex")).toBe("ffd8");
+});
+
+test("previews a text watermark and preserves source pages in the download", async ({ page }) => {
+  await openTool(page, "watermark");
+  await page.getByLabel("Select PDF files").setInputFiles(report);
+  await page.getByRole("textbox", { name: "Watermark text" }).fill("DRAFT");
+  await page.getByRole("button", { name: "Preview page 1" }).click();
+  await expect(page.locator('canvas[data-ready="true"]')).toHaveCount(1);
+  const result = await downloadFile(page, "Download watermarked PDF");
+  expect(await dimensions(result.bytes)).toEqual([[200, 300, 0], [220, 320, 90], [230, 330, 0]]);
+  for (const commands of await pageCommands(result.bytes)) {
+    expect(commands).toContain("<4452414654> Tj");
+    expect(commands).toContain("0.1 0.3 0.8 rg");
+  }
 });
