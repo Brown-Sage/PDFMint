@@ -1,4 +1,4 @@
-import { ArrowRight, Combine, FileImage, FileStack, Files, FileText, Images, Scissors, ShieldCheck, Stamp } from "lucide-react";
+import { ArrowRight, Combine, FileImage, FileStack, Files, FileText, Hash, Images, Scissors, ShieldCheck, Stamp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PdfDropZone } from "../features/workspace/PdfDropZone";
 import { ImagesToPdfTool } from "../features/images/ImagesToPdfTool";
@@ -8,7 +8,7 @@ import { currentTool, tools, type Tool } from "./tools";
 
 const icons = {
   organize: FileStack, merge: Combine, split: Scissors, extract: FileText, "images-to-pdf": FileImage, "pdf-to-images": Images,
-  watermark: Stamp,
+  watermark: Stamp, "page-numbers": Hash,
 };
 
 export function App() {

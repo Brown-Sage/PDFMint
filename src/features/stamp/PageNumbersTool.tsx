@@ -1,0 +1,71 @@
+import { useState } from "react";
+import { exportStamp } from "../../pdf/export-client";
+import { parseSelection } from "../../pdf/page-ranges";
+import type { NumberPlacement, PdfStamp } from "../../pdf/stamp.service";
+import { DownloadButton } from "../workspace/DownloadButton";
+import type { PdfWorkspace, PreviewSource } from "../workspace/usePdfWorkspace";
+import { StampPreview } from "./StampPreview";
+
+export function PageNumbersTool({ source, editor }: { source: PreviewSource; editor: PdfWorkspace }) {
+  const [text, setText] = useState("");
+  const [start, setStart] = useState("1");
+  const [placement, setPlacement] = useState<NumberPlacement>("bottom-center");
+  const locked = editor.job !== null;
+  let indices: number[] = [];
+  let rangeError = "";
+  try {
+    indices = text.trim()
+      ? parseSelection(text, source.pageCount)
+      : Array.from({ length: source.pageCount }, (_, index) => index);
+  } catch (failure) {
+    rangeError = (failure as Error).message;
+  }
+  const startNumber = Number(start);
+  const validStart = Number.isInteger(startNumber) && startNumber > 0 && startNumber <= 999999;
+  const stamp: PdfStamp | null = indices.length > 0 && validStart
+    ? { kind: "page-numbers", indices, start: startNumber, placement }
+    : null;
+
+  return (
+    <>
+      <div className="panel-title panel-heading">
+        <h2>Page number settings</h2>
+        <DownloadButton label="Download numbered PDF" disabled={!stamp || locked} onClick={() => {
+          if (!stamp) return;
+          void editor.downloadGenerated("numbered.pdf", async () => {
+            const bytes = await exportStamp({ file: source.file, stamp });
+            return new Blob([bytes], { type: "application/pdf" });
+          });
+        }} />
+      </div>
+      <div className="editor-toolbar">
+        <label className="inline-field">
+          Placement
+          <select className="field" value={placement} disabled={locked}
+            onChange={(event) => setPlacement(event.target.value as NumberPlacement)}>
+            <option value="bottom-center">Bottom center</option>
+            <option value="bottom-right">Bottom right</option>
+            <option value="top-right">Top right</option>
+          </select>
+        </label>
+        <label className="inline-field">
+          Start at
+          <input className="field position-field" type="number" min={1} max={999999} step={1} value={start}
+            disabled={locked} aria-invalid={!validStart} aria-describedby={!validStart ? "start-number-error" : undefined}
+            onChange={(event) => setStart(event.target.value)} />
+        </label>
+      </div>
+      {!validStart && <p className="field-error" id="start-number-error">Enter a whole number from 1 to 999,999.</p>}
+      <div className="extract-field">
+        <label htmlFor="number-page-ranges">Page ranges</label>
+        <input className="field" id="number-page-ranges" value={text} placeholder="All pages" disabled={locked}
+          aria-invalid={Boolean(rangeError)} aria-describedby="number-range-info"
+          onChange={(event) => setText(event.target.value)} />
+        <p id="number-range-info" className={rangeError ? "field-error" : "panel-note"}>
+          {rangeError || "Leave blank for every page. Numbering starts on the first selected page and skips unselected pages."}
+        </p>
+      </div>
+      <StampPreview key={JSON.stringify(stamp)} file={source.file} stamp={stamp} page={indices[0] ?? 0} disabled={locked} />
+    </>
+  );
+}

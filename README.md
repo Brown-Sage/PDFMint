@@ -11,6 +11,7 @@ A browser-based PDF workspace. Documents are processed on your device.
 | **Images to PDF** | Arrange JPG and PNG images, then export one image per page at its natural aspect ratio. |
 | **PDF to images** | Export selected or all pages in JPG or PNG, at up to 216 pixels per PDF inch. Multi-page exports download as a ZIP. Images are limited to 24 megapixels and 8,192 pixels per side, and batches to 256 MB of encoded images. |
 | **Add watermark** | Preview and stamp a diagonal text watermark on every page, with adjustable opacity. Supports Latin text and common punctuation. |
+| **Add page numbers** | Preview and number all or selected pages with a starting number and placement of your choice. |
 
 ## Run locally
 

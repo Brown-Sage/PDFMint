@@ -200,3 +200,19 @@ test("previews a text watermark and preserves source pages in the download", asy
     expect(commands).toContain("0.1 0.3 0.8 rg");
   }
 });
+
+test("numbers only selected pages and uses the starting number on the first selected page", async ({ page }) => {
+  await openTool(page, "page-numbers");
+  await page.getByLabel("Select PDF files").setInputFiles(report);
+  await page.getByRole("textbox", { name: "Page ranges" }).fill("2-3");
+  await page.getByRole("spinbutton", { name: "Start at" }).fill("9");
+  await page.getByLabel("Placement").selectOption("top-right");
+  await page.getByRole("button", { name: "Preview page 2" }).click();
+  await expect(page.locator('canvas[data-ready="true"]')).toHaveCount(1);
+  const result = await downloadFile(page, "Download numbered PDF");
+  const commands = await pageCommands(result.bytes);
+  expect(commands[0]).not.toContain(" Tj");
+  expect(commands[1]).toContain("<39> Tj");
+  expect(commands[2]).toContain("<3130> Tj");
+  expect(await dimensions(result.bytes)).toEqual([[200, 300, 0], [220, 320, 90], [230, 330, 0]]);
+});

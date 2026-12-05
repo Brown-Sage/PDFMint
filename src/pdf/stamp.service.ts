@@ -1,6 +1,10 @@
 import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
 
-export type PdfStamp = { kind: "watermark"; text: string; opacity: number };
+export type NumberPlacement = "bottom-center" | "bottom-right" | "top-right";
+type Watermark = { kind: "watermark"; text: string; opacity: number };
+type PageNumbers = { kind: "page-numbers"; indices: number[]; start: number; placement: NumberPlacement };
+
+export type PdfStamp = Watermark | PageNumbers;
 
 export interface StampRequest {
   file: File;
@@ -27,7 +31,7 @@ function visibleBox(page: PDFPage) {
   };
 }
 
-function watermark(page: PDFPage, font: PDFFont, stamp: PdfStamp) {
+function watermark(page: PDFPage, font: PDFFont, stamp: Watermark) {
   const box = visibleBox(page);
   const angle = 35;
   const radians = angle * Math.PI / 180;
@@ -54,24 +58,50 @@ function watermark(page: PDFPage, font: PDFFont, stamp: PdfStamp) {
   });
 }
 
+function pageNumber(page: PDFPage, font: PDFFont, text: string, placement: NumberPlacement) {
+  const box = visibleBox(page);
+  const margin = Math.min(24, box.width * 0.1, box.height * 0.1);
+  const size = Math.min(12, box.height * 0.15, (box.width - margin * 2) / font.widthOfTextAtSize(text, 1));
+  const width = font.widthOfTextAtSize(text, size);
+  const height = font.heightAtSize(size);
+  const x = placement === "bottom-center" ? (box.width - width) / 2 : box.width - width - margin;
+  const y = placement === "top-right" ? box.height - height - margin : margin;
+
+  page.drawText(text, {
+    ...box.position(x, y),
+    rotate: degrees(box.rotation),
+    font,
+    size,
+    color: rgb(0.16, 0.18, 0.23),
+  });
+}
+
 export async function stampPdf({ file, stamp, previewPage }: StampRequest) {
   const document = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
-  const font = await document.embedFont(StandardFonts.HelveticaBold);
-  try {
-    font.encodeText(stamp.text);
-  } catch {
-    throw new Error("The watermark contains characters this PDF font cannot display. Use Latin letters, numbers, or common punctuation.");
+  const font = await document.embedFont(stamp.kind === "watermark" ? StandardFonts.HelveticaBold : StandardFonts.Helvetica);
+  const indices = stamp.kind === "page-numbers" ? stamp.indices : document.getPageIndices();
+  if (stamp.kind === "watermark") {
+    try {
+      font.encodeText(stamp.text);
+    } catch {
+      throw new Error("The watermark contains characters this PDF font cannot display. Use Latin letters, numbers, or common punctuation.");
+    }
+  }
+
+  function apply(index: number, order: number) {
+    const page = document.getPage(index);
+    if (stamp.kind === "watermark") watermark(page, font, stamp);
+    else pageNumber(page, font, String(stamp.start + order), stamp.placement);
   }
 
   if (previewPage !== undefined) {
-    const page = document.getPage(previewPage);
-    watermark(page, font, stamp);
+    apply(previewPage, indices.indexOf(previewPage));
     const preview = await PDFDocument.create();
     const [copy] = await preview.copyPages(document, [previewPage]);
     preview.addPage(copy);
     return preview.save();
   }
 
-  document.getPages().forEach((page) => watermark(page, font, stamp));
+  indices.forEach(apply);
   return document.save();
 }
