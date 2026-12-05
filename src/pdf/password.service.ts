@@ -19,6 +19,22 @@ export async function createPasswordEngine() {
         throw new Error("Could not protect this file. Check that it is a readable PDF.");
       }
     },
+    async unlock(file: File, password: string) {
+      let output: Uint8Array<ArrayBuffer> | null = null;
+      try {
+        const { encrypted } = await qpdf.info(file, { password });
+        if (encrypted) {
+          ({ output } = await qpdf.decrypt(file, { password }));
+        }
+      } catch (error) {
+        if (error instanceof QpdfError && error.code === "INVALID_PASSWORD") {
+          throw new Error("That password did not open this PDF. Check the password and try again.");
+        }
+        throw new Error("Could not unlock this file. Check that it is a readable PDF.");
+      }
+      if (!output) throw new Error("This PDF is not encrypted.");
+      return new Blob([output], { type: "application/pdf" });
+    },
   };
 }
 

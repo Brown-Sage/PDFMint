@@ -1,15 +1,15 @@
-import { ArrowRight, Combine, FileImage, FileStack, Files, FileText, Hash, Images, Lock, Scissors, ShieldCheck, Stamp } from "lucide-react";
+import { ArrowRight, Combine, FileImage, FileStack, Files, FileText, Hash, Images, Lock, LockOpen, Scissors, ShieldCheck, Stamp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PdfDropZone } from "../features/workspace/PdfDropZone";
 import { ImagesToPdfTool } from "../features/images/ImagesToPdfTool";
-import { ProtectTool } from "../features/password/ProtectTool";
+import { PasswordTool } from "../features/password/PasswordTool";
 import { ToolWorkspace } from "../features/workspace/ToolWorkspace";
 import { usePdfWorkspace } from "../features/workspace/usePdfWorkspace";
 import { currentTool, tools, type Tool } from "./tools";
 
 const icons = {
   organize: FileStack, merge: Combine, split: Scissors, extract: FileText, "images-to-pdf": FileImage, "pdf-to-images": Images,
-  watermark: Stamp, "page-numbers": Hash, protect: Lock,
+  watermark: Stamp, "page-numbers": Hash, protect: Lock, unlock: LockOpen,
 };
 
 export function App() {
@@ -74,7 +74,7 @@ export function App() {
           <section className="hero" aria-labelledby="hero-title">
             <span className="eyebrow">YOUR PDF WORKSPACE</span>
             <h1 id="hero-title">Work with PDFs privately.</h1>
-            <p>Organize, merge, split, or extract pages right in your browser. No account or uploads needed.</p>
+            <p>Organize, convert, and protect documents right in your browser. No account or uploads needed.</p>
             <PdfDropZone
               disabled={editor.engine !== "ready" || editor.job !== null}
               status={importStatus}
@@ -103,8 +103,8 @@ export function App() {
         </main>
       ) : tool === "images-to-pdf" ? (
         <ImagesToPdfTool />
-      ) : tool === "protect" ? (
-        <ProtectTool />
+      ) : tool === "protect" || tool === "unlock" ? (
+        <PasswordTool key={tool} tool={tool} />
       ) : (
         <ToolWorkspace key={tool} editor={editor} tool={tool} importStatus={importStatus} onChoose={chooseFiles} />
       )}

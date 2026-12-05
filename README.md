@@ -13,6 +13,7 @@ A browser-based PDF workspace. Documents are processed on your device.
 | **Add watermark** | Preview and stamp a diagonal text watermark on every page, with adjustable opacity. Supports Latin text and common punctuation. |
 | **Add page numbers** | Preview and number all or selected pages with a starting number and placement of your choice. |
 | **Protect PDF** | Encrypt a PDF with a password using AES-256. The qpdf engine runs in a browser worker. |
+| **Unlock PDF** | Download a decrypted copy by supplying the existing PDF password. |
 
 ## Run locally
 
@@ -48,4 +49,4 @@ npm run test:e2e
 - `src/pdf/preview.service.ts` reads local files using PDF.js.
 - `src/pdf/export.worker.ts` runs the `pdf-lib` export off the UI thread.
 
-For the offline demo, open the production preview, wait for **Choose PDFs** to become available, and go offline before adding the files. The page needs an initial load, and some PDFs may need additional viewer assets for previews. Page exports do not support encrypted input or guarantee preservation of interactive forms, bookmarks, or digital signatures.
+For the offline demo, open the production preview, wait for **Choose PDFs** to become available, and go offline before adding the files. The page needs an initial load, and some PDFs may need additional viewer assets for previews. Password tools load their WebAssembly engine when opened. Page tools require unencrypted input; use **Unlock PDF** first if you know the password. Page exports do not guarantee preservation of interactive forms, bookmarks, or digital signatures.

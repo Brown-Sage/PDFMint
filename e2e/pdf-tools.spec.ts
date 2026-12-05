@@ -241,3 +241,26 @@ test("creates an AES-256 protected PDF that can only be opened with the supplied
   expect((await unlocked.promise).numPages).toBe(3);
   await unlocked.destroy();
 });
+
+test("unlocks a PDF offline with its existing password and lets the user retry a wrong password", async ({ page, context }) => {
+  await openTool(page, "protect");
+  await page.getByLabel("Select PDF to protect").setInputFiles(report);
+  await page.getByLabel("New password", { exact: true }).fill("known-password");
+  await page.getByLabel("Confirm password", { exact: true }).fill("known-password");
+  const protectedPdf = await downloadFile(page, "Download protected PDF");
+
+  await page.goto("./#unlock");
+  await page.getByLabel("Select PDF to unlock").setInputFiles({
+    name: protectedPdf.name, mimeType: "application/pdf", buffer: protectedPdf.bytes,
+  });
+  await page.getByLabel("Current PDF password").fill("wrong-password");
+  await expect(page.getByRole("button", { name: "Download unlocked PDF" })).toBeEnabled();
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Download unlocked PDF" }).click();
+  await expect(page.getByRole("alert")).toContainText("That password did not open this PDF.");
+
+  await page.getByLabel("Current PDF password").fill("known-password");
+  const result = await downloadFile(page, "Download unlocked PDF");
+  expect(result.name).toBe("unlocked.pdf");
+  expect(await dimensions(result.bytes)).toEqual([[200, 300, 0], [220, 320, 90], [230, 330, 0]]);
+});
