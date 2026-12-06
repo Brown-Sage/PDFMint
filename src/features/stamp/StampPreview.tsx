@@ -1,5 +1,6 @@
 import { Eye } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { exportStamp } from "../../pdf/export-client";
 import { openPdf } from "../../pdf/preview.service";
@@ -58,10 +59,10 @@ export function StampPreview({ file, stamp, page, disabled }: StampPreviewProps)
           <PdfThumbnail pdf={pdf} fileName="Preview.pdf" sourcePage={1} outputPage={page + 1} rotation={0} />
         </div>
       ) : (
-        <button type="button" className="button button-secondary" disabled={disabled || !stamp || working}
+        <Button type="button" variant="outline" disabled={disabled || !stamp || working}
           onClick={() => void preview()}>
           <Eye size={16} aria-hidden="true" /> {working ? "Building preview…" : `Preview page ${page + 1}`}
-        </button>
+        </Button>
       )}
       {error && <p className="field-error" role="alert">{error}</p>}
     </div>

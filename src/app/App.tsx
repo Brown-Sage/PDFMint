@@ -1,5 +1,9 @@
 import { ArrowRight, Combine, FileImage, FileStack, Files, FileText, Hash, Images, Lock, LockOpen, Scissors, ShieldCheck, Stamp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { DotPattern } from "@/components/ui/dot-pattern";
+import { ShineBorder } from "@/components/ui/shine-border";
 // import { CompressTool } from "../features/compress/CompressTool";
 import { PdfDropZone } from "../features/workspace/PdfDropZone";
 import { ImagesToPdfTool } from "../features/images/ImagesToPdfTool";
@@ -50,12 +54,14 @@ export function App() {
         <div className="shell header-inner">
           <a className="brand" href="#">
             <span className="brand-mark"><Files size={19} aria-hidden="true" /></span>
-            PDF Workbench
+            <span>PDF Workbench</span>
           </a>
-          <span className="privacy-label">
-            <ShieldCheck size={16} aria-hidden="true" />
-            <span>Files stay on your device</span>
-          </span>
+          <div className="header-actions">
+            <Badge variant="outline" className="privacy-label">
+              <ShieldCheck size={16} aria-hidden="true" />
+              <span>Files stay on your device</span>
+            </Badge>
+          </div>
         </div>
       </header>
       <input
@@ -74,34 +80,57 @@ export function App() {
       {!tool ? (
         <main className="shell home">
           <section className="hero" aria-labelledby="hero-title">
-            <span className="eyebrow">YOUR PDF WORKSPACE</span>
-            <h1 id="hero-title">Work with PDFs privately.</h1>
-            <p>Organize, convert, and protect documents right in your browser. No account or uploads needed.</p>
-            <PdfDropZone
-              disabled={editor.engine !== "ready" || editor.job !== null}
-              status={importStatus}
-              onChoose={chooseFiles}
-              onDrop={startImport}
-            />
+            <div className="hero-copy">
+              <Badge variant="secondary" className="eyebrow">Your browser-based PDF toolkit</Badge>
+              <h1 id="hero-title">Work with PDFs.<br /><span>Keep them local.</span></h1>
+              <p>Organize, convert, and protect PDFs in one workspace. Your files stay on this device.</p>
+            </div>
+            <div className="hero-visual">
+              <DotPattern className="hero-dots" width={19} height={19} cr={1.3} />
+              <Card className="hero-start">
+                <ShineBorder aria-hidden="true" borderWidth={1} shineColor={["var(--ring)", "#8dc7f1"]} />
+                <div className="hero-start-label">
+                  <span>Quick start</span>
+                  <Badge variant="secondary">PDF organizer</Badge>
+                </div>
+                <PdfDropZone
+                  disabled={editor.engine !== "ready" || editor.job !== null}
+                  status={importStatus}
+                  onChoose={chooseFiles}
+                  onDrop={startImport}
+                />
+              </Card>
+            </div>
           </section>
 
           <section aria-labelledby="tools-title" className="tool-section">
-            <h2 id="tools-title">PDF tools</h2>
+            <div className="tool-heading">
+              <h2 id="tools-title">Pick a PDF tool</h2>
+              <Badge variant="outline" className="tool-count">{availableTools.length} tools available</Badge>
+            </div>
             <div className="tool-grid">
               {availableTools.map((id) => {
                 const { title, description } = tools[id];
                 const Icon = icons[id];
                 return (
-                  <a className="tool-card" href={`#${id}`} key={id}>
-                    <span className="tool-icon"><Icon size={21} aria-hidden="true" /></span>
-                    <strong>{title}</strong>
-                    <span>{description}</span>
-                    <ArrowRight className="tool-arrow" size={18} aria-hidden="true" />
+                  <a className="tool-link" href={`#${id}`} key={id}>
+                    <Card className="tool-card">
+                      <span className="tool-card-top">
+                        <span className="tool-icon"><Icon size={21} aria-hidden="true" /></span>
+                        <ArrowRight className="tool-arrow" size={17} aria-hidden="true" />
+                      </span>
+                      <strong>{title}</strong>
+                      <span>{description}</span>
+                    </Card>
                   </a>
                 );
               })}
             </div>
           </section>
+          <footer className="home-footer">
+            <strong>PDF Workbench</strong>
+            <span>Made for files you want to keep private.</span>
+          </footer>
         </main>
       ) : tool === "images-to-pdf" ? (
         <ImagesToPdfTool />

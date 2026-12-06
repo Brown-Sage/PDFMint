@@ -1,4 +1,5 @@
 import { Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface DownloadButtonProps {
   label: string;
@@ -9,10 +10,10 @@ interface DownloadButtonProps {
 export function DownloadButton({ label, disabled, onClick }: DownloadButtonProps) {
   return (
     <div className="download-action">
-      <button className="button button-primary" type="button" disabled={disabled} onClick={onClick}>
+      <Button size="lg" type="button" disabled={disabled} onClick={onClick}>
         <Download size={17} aria-hidden="true" />
         {label}
-      </button>
+      </Button>
     </div>
   );
 }

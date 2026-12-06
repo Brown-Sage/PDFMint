@@ -1,5 +1,7 @@
 import { Plus, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { createPagePlan, planPage } from "../../pdf/page-plan";
 import { parseRange, rangeIndices } from "../../pdf/page-ranges";
 import { DownloadButton } from "../workspace/DownloadButton";
@@ -57,8 +59,7 @@ export function SplitTool({ editor, source }: SplitToolProps) {
           return (
             <li className="range-row" key={id}>
               <label htmlFor={`split-range-${id}`}>Page range {index + 1}</label>
-              <input
-                className="field"
+              <Input
                 id={`split-range-${id}`}
                 value={text}
                 placeholder="e.g. 1-3"
@@ -70,11 +71,11 @@ export function SplitTool({ editor, source }: SplitToolProps) {
                   setRanges((current) => current.map((item) => item.id === id ? { id, text: value } : item));
                 }}
               />
-              <button className="icon-button" type="button" disabled={locked || ranges.length === 1}
+              <Button variant="ghost" size="icon" type="button" disabled={locked || ranges.length === 1}
                 aria-label={`Remove page range ${index + 1}`}
                 onClick={() => setRanges((current) => current.filter((item) => item.id !== id))}>
                 <X size={17} aria-hidden="true" />
-              </button>
+              </Button>
               <span id={`split-range-info-${id}`} className={error ? "field-error" : "range-info"}>
                 {error || (range ? `${range.end - range.start + 1} ${range.end === range.start ? "page" : "pages"}` : "")}
               </span>
@@ -82,12 +83,12 @@ export function SplitTool({ editor, source }: SplitToolProps) {
           );
         })}
       </ol>
-      <button className="button button-secondary" type="button" disabled={locked} onClick={() => {
+      <Button variant="outline" type="button" disabled={locked} onClick={() => {
         const id = ++lastId.current;
         setRanges((current) => [...current, { id, text: "" }]);
       }}>
         <Plus size={16} aria-hidden="true" /> Add range
-      </button>
+      </Button>
       <h3 className="preview-title">Source pages</h3>
       <PageGrid pages={createPagePlan([source])} sources={[source]} />
     </>

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { createPasswordEngine, type PasswordEngine } from "../../pdf/password.service";
 import { DownloadButton } from "../workspace/DownloadButton";
 import { PdfDropZone } from "../workspace/PdfDropZone";
@@ -87,12 +89,12 @@ export function PasswordTool({ tool }: { tool: "protect" | "unlock" }) {
           </div>
           <div className="tool-file">
             <span>{file.name}</span>
-            <button type="button" className="button button-secondary" disabled={busy} onClick={choose}>Change PDF</button>
+            <Button type="button" variant="outline" disabled={busy} onClick={choose}>Change PDF</Button>
           </div>
           <div className="password-fields">
             <label>
               {protecting ? "New password" : "Current PDF password"}
-              <input className="field" type="password" autoComplete={protecting ? "new-password" : "off"}
+              <Input type="password" autoComplete={protecting ? "new-password" : "off"}
                 value={password} disabled={busy} aria-invalid={Boolean(passwordError)}
                 onChange={(event) => {
                   clear();
@@ -102,7 +104,7 @@ export function PasswordTool({ tool }: { tool: "protect" | "unlock" }) {
             {protecting && (
               <label>
                 Confirm password
-                <input className="field" type="password" autoComplete="new-password" value={confirmation} disabled={busy}
+                <Input type="password" autoComplete="new-password" value={confirmation} disabled={busy}
                   aria-invalid={mismatch} onChange={(event) => setConfirmation(event.target.value)} />
               </label>
             )}

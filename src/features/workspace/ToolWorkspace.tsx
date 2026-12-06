@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NativeSelect } from "@/components/ui/native-select";
 import { tools, type Tool } from "../../app/tools";
 import { ExtractTool } from "../extract/ExtractTool";
 import { PdfToImagesTool } from "../images/PdfToImagesTool";
@@ -54,10 +55,10 @@ export function ToolWorkspace({ tool, editor, importStatus, onChoose }: ToolWork
               {sources.length > 1 && (
                 <label className="source-picker">
                   Open PDF
-                  <select className="field" value={source.id} disabled={job !== null}
+                  <NativeSelect value={source.id} disabled={job !== null}
                     onChange={(event) => setSourceId(event.target.value)}>
                     {sources.map(({ id, file }) => <option key={id} value={id}>{file.name}</option>)}
-                  </select>
+                  </NativeSelect>
                 </label>
               )}
               {tool === "split" && <SplitTool key={source.id} source={source} editor={editor} />}

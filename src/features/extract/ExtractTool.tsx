@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
 import { createPagePlan, planPage } from "../../pdf/page-plan";
 import { formatSelection, parseSelection } from "../../pdf/page-ranges";
 import { DownloadButton, pageCountLabel } from "../workspace/DownloadButton";
@@ -45,8 +46,7 @@ export function ExtractTool({ editor, source }: ExtractToolProps) {
       </div>
       <div className="extract-field">
         <label htmlFor="extract-ranges">Page ranges</label>
-        <input
-          className="field"
+        <Input
           id="extract-ranges"
           value={text}
           placeholder="e.g. 1, 3-5"

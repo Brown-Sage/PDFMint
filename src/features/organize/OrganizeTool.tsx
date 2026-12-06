@@ -1,5 +1,8 @@
 import { RotateCw, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { moveItems, rotatePages } from "../../pdf/page-plan";
 import { DownloadButton, pageCountLabel } from "../workspace/DownloadButton";
 import { PageGrid } from "../workspace/PageGrid";
@@ -27,7 +30,7 @@ export function OrganizeTool({ editor }: { editor: PdfWorkspace }) {
   return (
     <section className="workspace-panel pages-panel" aria-labelledby="output-heading">
       <div className="panel-title panel-heading">
-        <h2 id="output-heading">Output pages <span className="count">{pages.length}</span></h2>
+        <h2 id="output-heading">Output pages <Badge variant="secondary">{pages.length}</Badge></h2>
         <DownloadButton
           label={`Download PDF · ${pageCountLabel(pages.length)}`}
           disabled={locked || pages.length === 0}
@@ -35,28 +38,28 @@ export function OrganizeTool({ editor }: { editor: PdfWorkspace }) {
         />
       </div>
       <div className="editor-toolbar" aria-label="Page actions" role="group">
-        <button className="button button-secondary" type="button" disabled={!canEditSelection}
+        <Button variant="outline" type="button" disabled={!canEditSelection}
           onClick={() => editPages((current) => rotatePages(current, activeSelection))}>
           <RotateCw size={15} aria-hidden="true" /> Rotate 90°
-        </button>
-        <button className="button button-secondary" type="button" disabled={!canEditSelection}
+        </Button>
+        <Button variant="outline" type="button" disabled={!canEditSelection}
           onClick={() => {
             editPages((current) => current.filter(({ id }) => !activeSelection.has(id)));
             setSelected(new Set());
           }}>
           <Trash2 size={15} aria-hidden="true" /> Remove from output
-        </button>
-        <button className="button button-secondary" type="button" disabled={locked || !canUndo} onClick={undo}>
+        </Button>
+        <Button variant="outline" type="button" disabled={locked || !canUndo} onClick={undo}>
           <Undo2 size={15} aria-hidden="true" /> Undo
-        </button>
+        </Button>
         <form className="move-form" onSubmit={(event) => {
           event.preventDefault();
           if (!canMove) return;
           editPages((current) => moveItems(current, activeSelection, positionNumber - 1));
           setPosition("");
         }}>
-          <input
-            className="field position-field"
+          <Input
+            className="w-20"
             aria-label="Move to output position"
             type="number"
             min={1}
@@ -65,7 +68,7 @@ export function OrganizeTool({ editor }: { editor: PdfWorkspace }) {
             disabled={!canEditSelection}
             onChange={(event) => setPosition(event.target.value)}
           />
-          <button className="button button-secondary" type="submit" disabled={!canMove}>Move to</button>
+          <Button variant="outline" type="submit" disabled={!canMove}>Move to</Button>
         </form>
       </div>
       <p className="panel-note" role="status">

@@ -1,5 +1,6 @@
 import { Upload } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 
 interface PdfDropZoneProps {
   disabled: boolean;
@@ -40,9 +41,9 @@ export function PdfDropZone({ disabled, single = false, images = false, status, 
       <p className="drop-description" role="status">
         {status ?? (images ? "JPG and PNG files" : single ? "Open a PDF to select its pages." : "Choose one or more PDF files.")}
       </p>
-      <button className="button button-primary" type="button" onClick={onChoose} disabled={disabled}>
+      <Button size="lg" type="button" onClick={onChoose} disabled={disabled}>
         {images ? "Choose images" : single ? "Choose a PDF" : "Choose PDFs"}
-      </button>
+      </Button>
     </div>
   );
 }

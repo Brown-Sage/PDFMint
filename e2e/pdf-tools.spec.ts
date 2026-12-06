@@ -63,7 +63,8 @@ test("organizes PDFs offline, then exports the edited order and rotation after u
   await page.getByRole("button", { name: "Undo" }).click();
 
   const cards = page.locator(".page-card");
-  await cards.nth(3).locator("[draggable]").dragTo(cards.nth(1));
+  await cards.nth(1).scrollIntoViewIfNeeded();
+  await cards.nth(3).locator("[draggable]").dragTo(cards.nth(1), { steps: 12 });
   await expect(cards.nth(1).getByRole("checkbox", { name: "Select page 2 of Report.pdf" })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
 

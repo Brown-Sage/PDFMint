@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { createPagePlan } from "../../pdf/page-plan";
 import { parseSelection } from "../../pdf/page-ranges";
 import { exportPageImages, pageImageName, type ImageFormat } from "../../pdf/pdf-to-images.service";
@@ -37,25 +39,25 @@ export function PdfToImagesTool({ editor, source }: { editor: PdfWorkspace; sour
       <div className="editor-toolbar">
         <label className="inline-field">
           Format
-          <select className="field" value={format} disabled={locked}
+          <NativeSelect value={format} disabled={locked}
             onChange={(event) => setFormat(event.target.value as ImageFormat)}>
             <option value="png">PNG</option>
             <option value="jpg">JPG</option>
-          </select>
+          </NativeSelect>
         </label>
         <label className="inline-field">
           Resolution
-          <select className="field" value={scale} disabled={locked}
+          <NativeSelect value={scale} disabled={locked}
             onChange={(event) => setScale(Number(event.target.value))}>
             <option value={1}>72 pixels per inch</option>
             <option value={2}>144 pixels per inch</option>
             <option value={3}>216 pixels per inch</option>
-          </select>
+          </NativeSelect>
         </label>
       </div>
       <div className="extract-field">
         <label htmlFor="image-page-ranges">Page ranges</label>
-        <input className="field" id="image-page-ranges" value={ranges} disabled={locked}
+        <Input id="image-page-ranges" value={ranges} disabled={locked}
           placeholder="All pages" aria-invalid={Boolean(error)} aria-describedby="image-range-info"
           onChange={(event) => setRanges(event.target.value)} />
         <p id="image-range-info" className={error ? "field-error" : "panel-note"}>

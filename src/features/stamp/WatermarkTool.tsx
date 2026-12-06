@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
 import { exportStamp } from "../../pdf/export-client";
 import type { PdfStamp } from "../../pdf/stamp.service";
 import { DownloadButton } from "../workspace/DownloadButton";
@@ -26,15 +28,15 @@ export function WatermarkTool({ source, editor }: { source: PreviewSource; edito
       <div className="editor-toolbar">
         <label className="inline-field">
           Watermark text
-          <input className="field" value={text} maxLength={80} disabled={locked} placeholder="e.g. DRAFT"
+          <Input className="w-48" value={text} maxLength={80} disabled={locked} placeholder="e.g. DRAFT"
             onChange={(event) => setText(event.target.value)} />
         </label>
-        <label className="inline-field">
+        <div className="inline-field">
           Opacity
-          <input type="range" min={10} max={90} step={5} value={opacity} disabled={locked}
-            aria-valuetext={`${opacity}%`} onChange={(event) => setOpacity(Number(event.target.value))} />
+          <Slider className="w-24" min={10} max={90} step={5} value={[opacity]} disabled={locked}
+            aria-label="Opacity" aria-valuetext={`${opacity}%`} onValueChange={([value]) => setOpacity(value)} />
           <span>{opacity}%</span>
-        </label>
+        </div>
       </div>
       <p className="panel-note">Places a diagonal text watermark on every page. Supports Latin text and common punctuation.</p>
       <StampPreview key={JSON.stringify(stamp)} file={source.file} stamp={stamp} page={0} disabled={locked} />
