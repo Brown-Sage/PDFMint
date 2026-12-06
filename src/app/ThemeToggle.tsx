@@ -1,10 +1,12 @@
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 
 type Theme = "light" | "dark";
 const storageKey = "pdf-workbench-theme";
 const systemQuery = "(prefers-color-scheme: dark)";
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
 function readPreference(): Theme | null {
   try {
@@ -19,6 +21,7 @@ function readPreference(): Theme | null {
 export function ThemeToggle() {
   const [preference, setPreference] = useState(readPreference);
   const [systemDark, setSystemDark] = useState(() => window.matchMedia(systemQuery).matches);
+  const revealRunning = useRef(false);
   const dark = preference === null ? systemDark : preference === "dark";
 
   useEffect(() => {
@@ -37,14 +40,48 @@ export function ThemeToggle() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background);
   }, [dark]);
 
-  function toggleTheme() {
+  function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
+    if (revealRunning.current) return;
     const theme = dark ? "light" : "dark";
-    setPreference(theme);
-    try {
-      localStorage.setItem(storageKey, theme);
-    } catch {
-      // The toggle still works for the current page without storage.
+
+    function apply() {
+      setPreference(theme);
+      try {
+        localStorage.setItem(storageKey, theme);
+      } catch {
+        // The toggle still works for the current page without storage.
+      }
     }
+
+    if (!document.startViewTransition || window.matchMedia(reducedMotionQuery).matches) {
+      apply();
+      return;
+    }
+
+    const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+    const x = left + width / 2;
+    const y = top + height / 2;
+    const radius = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)));
+    const root = document.documentElement;
+
+    root.style.setProperty("--theme-reveal-x", `${x}px`);
+    root.style.setProperty("--theme-reveal-y", `${y}px`);
+    root.style.setProperty("--theme-reveal-radius", `${radius}px`);
+    root.dataset.themeReveal = "";
+    revealRunning.current = true;
+
+    function finish() {
+      revealRunning.current = false;
+      delete root.dataset.themeReveal;
+      root.style.removeProperty("--theme-reveal-x");
+      root.style.removeProperty("--theme-reveal-y");
+      root.style.removeProperty("--theme-reveal-radius");
+    }
+
+    // The new snapshot must include both the root theme class and the updated icon.
+    const transition = document.startViewTransition(() => flushSync(apply));
+    void transition.ready.catch(() => undefined);
+    void transition.finished.then(finish, finish);
   }
 
   return (

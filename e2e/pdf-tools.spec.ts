@@ -70,6 +70,35 @@ test("follows the system theme until the header toggle sets a preference", async
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
 });
 
+test("reveals the new theme from the toggle and skips the reveal with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await page.goto("./");
+  const root = page.locator("html");
+  const toggle = page.getByRole("button", { name: "Dark mode", exact: true });
+  const bounds = await toggle.boundingBox();
+  if (!bounds) throw new Error("The theme toggle is not visible.");
+
+  await toggle.click();
+  const frame = await page.waitForFunction(() => {
+    const root = document.documentElement;
+    const reveal = getComputedStyle(root, "::view-transition-new(root)");
+    if (reveal.animationName !== "theme-reveal" || !reveal.clipPath.startsWith("circle(")) return null;
+
+    return {
+      x: Number.parseFloat(root.style.getPropertyValue("--theme-reveal-x")),
+      y: Number.parseFloat(root.style.getPropertyValue("--theme-reveal-y")),
+    };
+  });
+  expect(await frame.jsonValue()).toEqual({ x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 });
+  await expect(root).not.toHaveAttribute("data-theme-reveal", "");
+  await expect(root).toHaveClass(/\bdark\b/);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toggle.click();
+  await expect(root).not.toHaveClass(/\bdark\b/);
+  await expect(root).not.toHaveAttribute("data-theme-reveal", "");
+});
+
 test("organizes PDFs offline, then exports the edited order and rotation after undo", async ({ page, context }) => {
   await openTool(page, "", "Choose PDFs");
   await context.setOffline(true);
