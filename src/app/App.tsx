@@ -1,16 +1,17 @@
-import { ArrowRight, Combine, FileImage, FileStack, Files, FileText, Hash, Images, Lock, LockOpen, Minimize2, Scissors, ShieldCheck, Stamp } from "lucide-react";
+import { ArrowRight, Combine, FileImage, FileStack, Files, FileText, Hash, Images, Lock, LockOpen, Scissors, ShieldCheck, Stamp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { CompressTool } from "../features/compress/CompressTool";
+// import { CompressTool } from "../features/compress/CompressTool";
 import { PdfDropZone } from "../features/workspace/PdfDropZone";
 import { ImagesToPdfTool } from "../features/images/ImagesToPdfTool";
 import { PasswordTool } from "../features/password/PasswordTool";
 import { ToolWorkspace } from "../features/workspace/ToolWorkspace";
 import { usePdfWorkspace } from "../features/workspace/usePdfWorkspace";
-import { currentTool, tools, type Tool } from "./tools";
+import { availableTools, currentTool, tools } from "./tools";
 
 const icons = {
   organize: FileStack, merge: Combine, split: Scissors, extract: FileText, "images-to-pdf": FileImage, "pdf-to-images": Images,
-  watermark: Stamp, "page-numbers": Hash, protect: Lock, unlock: LockOpen, compress: Minimize2,
+  watermark: Stamp, "page-numbers": Hash, protect: Lock, unlock: LockOpen,
+  // compress: Minimize2,
 };
 
 export function App() {
@@ -87,7 +88,7 @@ export function App() {
           <section aria-labelledby="tools-title" className="tool-section">
             <h2 id="tools-title">PDF tools</h2>
             <div className="tool-grid">
-              {(Object.keys(tools) as Tool[]).map((id) => {
+              {availableTools.map((id) => {
                 const { title, description } = tools[id];
                 const Icon = icons[id];
                 return (
@@ -106,8 +107,8 @@ export function App() {
         <ImagesToPdfTool />
       ) : tool === "protect" || tool === "unlock" ? (
         <PasswordTool key={tool} tool={tool} />
-      ) : tool === "compress" ? (
-        <CompressTool />
+      // ) : tool === "compress" ? (
+      //   <CompressTool />
       ) : (
         <ToolWorkspace key={tool} editor={editor} tool={tool} importStatus={importStatus} onChoose={chooseFiles} />
       )}

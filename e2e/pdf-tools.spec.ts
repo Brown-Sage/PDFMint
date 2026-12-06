@@ -278,7 +278,8 @@ async function compressiblePdf() {
   return { name: "Unoptimized.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save({ useObjectStreams: false })) };
 }
 
-test("lossless compression gives a smaller PDF with searchable text and a page comparison", async ({ page }) => {
+// Keep the compression tests for when the route is re-enabled.
+test.skip("lossless compression gives a smaller PDF with searchable text and a page comparison", async ({ page }) => {
   const original = await compressiblePdf();
   await openTool(page, "compress");
   await page.getByLabel("Select PDF to compress").setInputFiles(original);
@@ -307,7 +308,7 @@ test("lossless compression gives a smaller PDF with searchable text and a page c
   }
 });
 
-test("does not offer a compressed download when the result is not smaller", async ({ page }) => {
+test.skip("does not offer a compressed download when the result is not smaller", async ({ page }) => {
   await openTool(page, "compress");
   await page.getByLabel("Select PDF to compress").setInputFiles(appendix);
   await page.getByRole("button", { name: "Optimize PDF" }).click();
@@ -315,7 +316,7 @@ test("does not offer a compressed download when the result is not smaller", asyn
   await expect(page.getByRole("button", { name: "Download optimized PDF" })).toHaveCount(0);
 });
 
-test("cancelling compression terminates the worker and permits a retry", async ({ page }) => {
+test.skip("cancelling compression terminates the worker and permits a retry", async ({ page }) => {
   await page.addInitScript(() => {
     const post = Worker.prototype.postMessage;
     const terminate = Worker.prototype.terminate;
@@ -345,7 +346,7 @@ test("cancelling compression terminates the worker and permits a retry", async (
   await expect(page.getByRole("button", { name: "Download optimized PDF" })).toBeEnabled();
 });
 
-test("compression directs protected PDFs to the unlock tool", async ({ page }) => {
+test.skip("compression directs protected PDFs to the unlock tool", async ({ page }) => {
   await openTool(page, "protect");
   await page.getByLabel("Select PDF to protect").setInputFiles(appendix);
   await page.getByLabel("New password", { exact: true }).fill("test-only-passphrase");
@@ -381,7 +382,7 @@ async function noiseImage(page: Page, size: number, type: "image/jpeg" | "image/
   return Buffer.from(imageData, "base64");
 }
 
-test("compresses an image-heavy PDF from over 5 MB to a 1 MB target without rasterizing its text", async ({ page }) => {
+test.skip("compresses an image-heavy PDF from over 5 MB to a 1 MB target without rasterizing its text", async ({ page }) => {
   await openTool(page, "compress");
   const pdf = await PDFDocument.create();
   const source = pdf.addPage([400, 500]);
@@ -411,7 +412,7 @@ test("compresses an image-heavy PDF from over 5 MB to a 1 MB target without rast
   }
 });
 
-test("re-encodes supported PNG image streams and can render the optimized result", async ({ page }) => {
+test.skip("re-encodes supported PNG image streams and can render the optimized result", async ({ page }) => {
   await openTool(page, "compress");
   const pdf = await PDFDocument.create();
   const image = await pdf.embedPng(await noiseImage(page, 540, "image/png"));
@@ -429,7 +430,7 @@ test("re-encodes supported PNG image streams and can render the optimized result
   expect(result.bytes.length).toBeLessThanOrEqual(200_000);
 });
 
-test("uses lossless compression when it meets the target and reports an unreachable target honestly", async ({ page }) => {
+test.skip("uses lossless compression when it meets the target and reports an unreachable target honestly", async ({ page }) => {
   const original = await compressiblePdf();
   await openTool(page, "compress");
   await page.getByLabel("Select PDF to compress").setInputFiles(original);
@@ -465,7 +466,7 @@ async function maskedScan(page: Page) {
   return { name: "Masked-Scan.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) };
 }
 
-test("uses the aggressive fallback only when allowed and preserves the visible size and rotation of scanned pages", async ({ page }) => {
+test.skip("uses the aggressive fallback only when allowed and preserves the visible size and rotation of scanned pages", async ({ page }) => {
   await openTool(page, "compress");
   const source = await maskedScan(page);
   await page.getByLabel("Select PDF to compress").setInputFiles(source);
@@ -492,7 +493,7 @@ test("uses the aggressive fallback only when allowed and preserves the visible s
   expect((await wasm.body()).subarray(0, 4)).toEqual(Buffer.from([0, 97, 115, 109]));
 });
 
-test("can cancel aggressive compression during page rendering and run it again", async ({ page }) => {
+test.skip("can cancel aggressive compression during page rendering and run it again", async ({ page }) => {
   await page.addInitScript(() => {
     const toBlob = HTMLCanvasElement.prototype.toBlob;
     let paused = false;

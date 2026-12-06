@@ -14,7 +14,10 @@ export const tools = {
 
 export type Tool = keyof typeof tools;
 
-export function currentTool(): Tool | null {
+// Keep the compression metadata for its implementation while the tool is parked.
+export const availableTools = (Object.keys(tools) as Tool[]).filter((tool) => tool !== "compress");
+
+export function currentTool() {
   const hash = window.location.hash.slice(1);
-  return Object.hasOwn(tools, hash) ? hash as Tool : null;
+  return availableTools.find((tool) => tool === hash) ?? null;
 }
