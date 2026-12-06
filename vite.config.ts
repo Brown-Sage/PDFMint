@@ -20,10 +20,12 @@ export default defineConfig({
         {
           src: "node_modules/pdfjs-dist/{cmaps,iccs,standard_fonts,wasm}",
           dest: "pdfjs",
+          rename: { stripBase: 2 },
         },
         {
           src: "node_modules/@mssio/qpdf-wasm/{LICENSE,THIRD_PARTY_NOTICES.md}",
           dest: "licenses/qpdf",
+          rename: { stripBase: 2 },
         },
       ],
     }),
