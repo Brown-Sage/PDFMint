@@ -360,12 +360,12 @@ test("compression directs protected PDFs to the unlock tool", async ({ page }) =
   await expect(page.getByRole("alert")).toContainText("Unlock this PDF before compressing it.");
 });
 
-async function noiseImage(page: Page, size: number, type: "image/jpeg" | "image/png") {
-  const imageData = await page.evaluate(({ size, type }) => {
+async function noiseImage(page: Page, size: number, type: "image/jpeg" | "image/png", masked = false) {
+  const imageData = await page.evaluate(({ size, type, masked }) => {
     const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
-    const context = canvas.getContext("2d", { alpha: false })!;
+    const context = canvas.getContext("2d", { alpha: masked })!;
     const pixels = context.createImageData(canvas.width, canvas.height);
     let seed = 71;
     for (let offset = 0; offset < pixels.data.length; offset += 4) {
@@ -373,11 +373,11 @@ async function noiseImage(page: Page, size: number, type: "image/jpeg" | "image/
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
         pixels.data[offset + channel] = seed >>> 24;
       }
-      pixels.data[offset + 3] = 255;
+      pixels.data[offset + 3] = masked && offset % 29 === 0 ? 160 : 255;
     }
     context.putImageData(pixels, 0, 0);
     return canvas.toDataURL(type, 0.99).split(",")[1];
-  }, { size, type });
+  }, { size, type, masked });
   return Buffer.from(imageData, "base64");
 }
 
@@ -450,4 +450,71 @@ test("uses lossless compression when it meets the target and reports an unreacha
   await page.getByRole("button", { name: "Compress to target" }).click();
   await expect(page.getByText("The original already meets the target.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Download optimized PDF" })).toHaveCount(0);
+});
+
+async function maskedScan(page: Page) {
+  const pdf = await PDFDocument.create();
+  const image = await pdf.embedPng(await noiseImage(page, 900, "image/png", true));
+  const first = pdf.addPage([280, 400]);
+  first.setCropBox(15, 20, 220, 300);
+  first.setRotation(degrees(90));
+  first.drawImage(image, { x: 15, y: 20, width: 220, height: 300 });
+  first.drawText("Selectable label on scan", { x: 30, y: 290, size: 14 });
+  const second = pdf.addPage([220, 300]);
+  second.drawImage(image, { x: 0, y: 0, width: 220, height: 300 });
+  return { name: "Masked-Scan.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) };
+}
+
+test("uses the aggressive fallback only when allowed and preserves the visible size and rotation of scanned pages", async ({ page }) => {
+  await openTool(page, "compress");
+  const source = await maskedScan(page);
+  await page.getByLabel("Select PDF to compress").setInputFiles(source);
+  await page.getByRole("spinbutton", { name: "Target size (MB)" }).fill("0.045");
+  const fallback = page.getByRole("checkbox", { name: "Allow aggressive compression if needed" });
+  await expect(fallback).not.toBeChecked();
+  await page.getByRole("button", { name: "Compress to target" }).click();
+  await expect(page.getByText(/Target not met/)).toBeVisible();
+  await expect(page.getByText(/Pages were converted/)).toHaveCount(0);
+
+  await fallback.check();
+  await page.getByRole("button", { name: "Compress to target" }).click();
+  await expect(page.getByText("Target met.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Pages were converted/)).toBeVisible();
+  const result = await downloadFile(page, "Download optimized PDF");
+  expect(result.bytes.length).toBeLessThanOrEqual(45_000);
+  expect(await dimensions(result.bytes)).toEqual([[220, 300, 90], [220, 300, 0]]);
+  expect((await pageCommands(result.bytes))[0]).not.toContain(" Tj");
+
+  await page.getByRole("button", { name: "Compare pages" }).click();
+  await expect(page.locator('canvas[data-ready="true"]')).toHaveCount(2);
+  const wasm = await page.request.get("./pdfjs/wasm/openjpeg.wasm");
+  expect(wasm.ok()).toBe(true);
+  expect((await wasm.body()).subarray(0, 4)).toEqual(Buffer.from([0, 97, 115, 109]));
+});
+
+test("can cancel aggressive compression during page rendering and run it again", async ({ page }) => {
+  await page.addInitScript(() => {
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    let paused = false;
+    HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<HTMLCanvasElement["toBlob"]>) {
+      if (!paused) {
+        paused = true;
+        document.documentElement.dataset.rasterTest = "encoding";
+        return;
+      }
+      toBlob.apply(this, args);
+    };
+  });
+  await openTool(page, "compress");
+  await page.getByLabel("Select PDF to compress").setInputFiles(await maskedScan(page));
+  await page.getByRole("spinbutton", { name: "Target size (MB)" }).fill("0.15");
+  await page.getByRole("checkbox", { name: "Allow aggressive compression if needed" }).check();
+  await page.getByRole("button", { name: "Compress to target" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-raster-test", "encoding");
+  await page.getByRole("button", { name: "Cancel compression" }).click();
+  await expect(page.getByText("Compression canceled. The original is unchanged.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download optimized PDF" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Compress to target" }).click();
+  await expect(page.getByText("Target met.", { exact: true })).toBeVisible();
 });

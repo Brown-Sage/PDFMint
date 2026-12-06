@@ -1,10 +1,28 @@
-import { PDFDocument } from "pdf-lib";
+import { degrees, PDFDocument } from "pdf-lib";
 
 export type ImagePageSize = "fit" | "a4" | "letter";
 
 export interface ImagePdfRequest {
   images: File[];
   pageSize: ImagePageSize;
+}
+
+export interface RasterPage {
+  jpeg: Blob;
+  width: number;
+  height: number;
+  rotation: number;
+}
+
+export async function rasterPagesToPdf(pages: RasterPage[]) {
+  const pdf = await PDFDocument.create();
+  for (const { jpeg, width, height, rotation } of pages) {
+    const image = await pdf.embedJpg(await jpeg.arrayBuffer());
+    const page = pdf.addPage([width, height]);
+    page.setRotation(degrees(rotation));
+    page.drawImage(image, { x: 0, y: 0, width, height });
+  }
+  return pdf.save();
 }
 
 async function embedImage(pdf: PDFDocument, file: File) {

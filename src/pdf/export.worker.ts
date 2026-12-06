@@ -1,16 +1,18 @@
 import { exportDocuments, type ExportRequest } from "./export.service";
-import { imagesToPdf, type ImagePdfRequest } from "./images-to-pdf.service";
+import { imagesToPdf, rasterPagesToPdf, type ImagePdfRequest, type RasterPage } from "./images-to-pdf.service";
 import { stampPdf, type StampRequest } from "./stamp.service";
 
 export type ExportJob =
   | ({ kind: "pages" } & ExportRequest)
   | ({ kind: "images" } & ImagePdfRequest)
+  | { kind: "raster-pages"; pages: RasterPage[] }
   | ({ kind: "stamp" } & StampRequest);
 
 function generate(job: ExportJob) {
   switch (job.kind) {
     case "pages": return exportDocuments(job);
     case "images": return imagesToPdf(job);
+    case "raster-pages": return rasterPagesToPdf(job.pages);
     case "stamp": return stampPdf(job);
   }
 }

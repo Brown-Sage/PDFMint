@@ -1,4 +1,5 @@
 import type { Qpdf } from "@mssio/qpdf-wasm";
+import { compressRenderedPages, type RasterProgress } from "./raster-compression.service";
 import type { TargetMessage, TargetRequest } from "./target-compression.worker";
 
 export interface CompressionResult {
@@ -6,11 +7,19 @@ export interface CompressionResult {
   optimized: Blob | null;
   reducedImageQuality?: boolean;
   imageCompressionFailed?: boolean;
+  rasterized?: boolean;
+  rasterCompressionFailed?: boolean;
 }
 
 export type CompressionProgress =
   | { kind: "lossless"; percent: number }
-  | { kind: "images"; attempt: number; total: number };
+  | { kind: "images"; attempt: number; total: number }
+  | RasterProgress;
+
+export interface CompressionOptions {
+  targetBytes?: number;
+  aggressive?: boolean;
+}
 
 async function optimizeLosslessly(
   file: File,
@@ -118,22 +127,41 @@ export async function compressPdf(
   file: File,
   signal: AbortSignal,
   onProgress: (progress: CompressionProgress) => void,
-  targetBytes?: number,
+  { targetBytes, aggressive }: CompressionOptions = {},
 ): Promise<CompressionResult> {
   const lossless = await optimizeLosslessly(file, signal, onProgress, targetBytes);
   const source = lossless.optimized ?? file;
   if (targetBytes === undefined || source.size <= targetBytes) return lossless;
 
+  let best = lossless;
   try {
     const bytes = await reduceImages({ source, targetBytes }, signal, onProgress);
+    signal.throwIfAborted();
+    if (bytes) {
+      best = {
+        size: bytes.byteLength,
+        optimized: new Blob([bytes], { type: "application/pdf" }),
+        reducedImageQuality: true,
+      };
+    }
+  } catch {
+    signal.throwIfAborted();
+    best = { ...lossless, imageCompressionFailed: true };
+  }
+
+  const bestSize = best.optimized?.size ?? file.size;
+  if (!aggressive || bestSize <= targetBytes) return best;
+
+  try {
+    const bytes = await compressRenderedPages(file, targetBytes, bestSize, signal, onProgress);
     signal.throwIfAborted();
     return bytes ? {
       size: bytes.byteLength,
       optimized: new Blob([bytes], { type: "application/pdf" }),
-      reducedImageQuality: true,
-    } : lossless;
+      rasterized: true,
+    } : best;
   } catch {
     signal.throwIfAborted();
-    return { ...lossless, imageCompressionFailed: true };
+    return { ...best, rasterCompressionFailed: true };
   }
 }

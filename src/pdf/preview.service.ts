@@ -19,7 +19,10 @@ export async function preparePreview() {
   await getPreviewWorker();
 }
 
-export async function openPdf(file: Blob, signal?: AbortSignal) {
+export async function openPdf(file: Blob, signal?: AbortSignal, options?: {
+  stopAtErrors?: boolean;
+  canvasMaxAreaInBytes?: number;
+}) {
   signal?.throwIfAborted();
   const worker = await getPreviewWorker();
   signal?.throwIfAborted();
@@ -34,6 +37,7 @@ export async function openPdf(file: Blob, signal?: AbortSignal) {
     standardFontDataUrl: `${assetRoot}standard_fonts/`,
     wasmUrl: `${assetRoot}wasm/`,
     disableWorkerRendering: true,
+    ...options,
   });
 
   let abort: (() => void) | undefined;

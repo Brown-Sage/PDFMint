@@ -560,6 +560,10 @@ h1, h2, p, figure {
   accent-color: var(--accent);
 }
 
+.compression-fallback input {
+  accent-color: var(--accent);
+}
+
 .compression-compare {
   margin-top: 14px;
 }

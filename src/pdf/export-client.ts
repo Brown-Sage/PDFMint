@@ -1,6 +1,6 @@
 import type { ExportRequest } from "./export.service";
 import type { ExportJob, ExportResult } from "./export.worker";
-import type { ImagePdfRequest } from "./images-to-pdf.service";
+import type { ImagePdfRequest, RasterPage } from "./images-to-pdf.service";
 import type { StampRequest } from "./stamp.service";
 
 let workerReady: Promise<Worker> | undefined;
@@ -47,20 +47,27 @@ export function exportStamp(request: StampRequest) {
   return runExport({ ...request, kind: "stamp" });
 }
 
-function runExport(request: ExportJob): Promise<ArrayBuffer> {
-  const result = exportQueue.then(() => sendExport(request));
+export function exportRasterPages(pages: RasterPage[], signal: AbortSignal) {
+  return runExport({ kind: "raster-pages", pages }, signal);
+}
+
+function runExport(request: ExportJob, signal?: AbortSignal): Promise<ArrayBuffer> {
+  const result = exportQueue.then(() => sendExport(request, signal));
   exportQueue = result.then(() => undefined, () => undefined);
   return result;
 }
 
-async function sendExport(request: ExportJob): Promise<ArrayBuffer> {
+async function sendExport(request: ExportJob, signal?: AbortSignal): Promise<ArrayBuffer> {
+  signal?.throwIfAborted();
   const worker = await getExportWorker();
+  signal?.throwIfAborted();
 
   return new Promise((resolve, reject) => {
     function cleanup() {
       worker.removeEventListener("message", receiveResult);
       worker.removeEventListener("error", handleWorkerFailure);
       worker.removeEventListener("messageerror", handleWorkerFailure);
+      signal?.removeEventListener("abort", abort);
     }
 
     function receiveResult({ data }: MessageEvent<ExportResult>) {
@@ -72,16 +79,26 @@ async function sendExport(request: ExportJob): Promise<ArrayBuffer> {
       }
     }
 
-    function handleWorkerFailure() {
+    function stopWorker() {
       cleanup();
       worker.terminate();
       workerReady = undefined;
+    }
+
+    function handleWorkerFailure() {
+      stopWorker();
       reject(new Error("The PDF export worker stopped. Try exporting again."));
+    }
+
+    function abort() {
+      stopWorker();
+      reject(signal?.reason);
     }
 
     worker.addEventListener("message", receiveResult);
     worker.addEventListener("error", handleWorkerFailure);
     worker.addEventListener("messageerror", handleWorkerFailure);
+    signal?.addEventListener("abort", abort, { once: true });
 
     try {
       worker.postMessage(request);

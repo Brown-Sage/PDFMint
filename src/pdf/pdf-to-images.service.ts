@@ -1,5 +1,5 @@
 import { zip } from "fflate";
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFDocumentProxy, PDFPageProxy, PageViewport } from "pdfjs-dist";
 
 export type ImageFormat = "png" | "jpg";
 
@@ -10,31 +10,55 @@ export function pageImageName(pageNumber: number, format: ImageFormat) {
   return `page-${String(pageNumber).padStart(3, "0")}.${format}`;
 }
 
-async function renderImage(pdf: PDFDocumentProxy, pageNumber: number, format: ImageFormat, scale: number) {
-  const page = await pdf.getPage(pageNumber);
-  const viewport = page.getViewport({ scale });
+interface RenderImageOptions {
+  format: ImageFormat;
+  quality?: number;
+  intent?: "display" | "print";
+  signal?: AbortSignal;
+}
+
+export async function renderPdfPageImage(page: PDFPageProxy, viewport: PageViewport, options: RenderImageOptions) {
+  const { format, quality = 0.92, intent = "print", signal } = options;
+  signal?.throwIfAborted();
   const width = Math.ceil(viewport.width);
   const height = Math.ceil(viewport.height);
   if (width * height > maxPixels || Math.max(width, height) > 8192) {
-    throw new Error(`Page ${pageNumber} is too large at this resolution. Choose a lower resolution.`);
+    throw new Error(`Page ${page.pageNumber} is too large at this resolution. Choose a lower resolution.`);
   }
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
+  let stopEncoding: (() => void) | undefined;
   try {
-    await page.render({ canvas, viewport, background: "#ffffff", intent: "print" }).promise;
+    const render = page.render({ canvas, viewport, background: "#ffffff", intent });
+    const cancelRender = () => render.cancel();
+    signal?.addEventListener("abort", cancelRender, { once: true });
+    try {
+      await render.promise;
+    } finally {
+      signal?.removeEventListener("abort", cancelRender);
+    }
+    signal?.throwIfAborted();
     const type = format === "png" ? "image/png" : "image/jpeg";
     return await new Promise<Blob>((resolve, reject) => {
+      stopEncoding = () => reject(signal?.reason);
+      signal?.addEventListener("abort", stopEncoding, { once: true });
       canvas.toBlob((blob) => {
         if (blob && blob.type === type) resolve(blob);
-        else reject(new Error(`Could not encode page ${pageNumber} as ${format.toUpperCase()}.`));
-      }, type, 0.92);
+        else reject(new Error(`Could not encode page ${page.pageNumber} as ${format.toUpperCase()}.`));
+      }, type, quality);
     });
   } finally {
+    if (stopEncoding) signal?.removeEventListener("abort", stopEncoding);
     canvas.width = 0;
     canvas.height = 0;
   }
+}
+
+async function renderImage(pdf: PDFDocumentProxy, pageNumber: number, format: ImageFormat, scale: number) {
+  const page = await pdf.getPage(pageNumber);
+  return renderPdfPageImage(page, page.getViewport({ scale }), { format });
 }
 
 export async function exportPageImages(

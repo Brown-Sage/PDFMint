@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { compressPdf, type CompressionProgress, type CompressionResult } from "../../pdf/compress.service";
+import { compressPdf, type CompressionOptions, type CompressionProgress, type CompressionResult } from "../../pdf/compress.service";
 
 type CompressionState =
   | { status: "idle" }
@@ -29,7 +29,7 @@ export function usePdfCompression() {
     setState({ status: "cancelled" });
   }
 
-  async function run(file: File, targetBytes?: number) {
+  async function run(file: File, options: CompressionOptions) {
     if (active.current) return;
 
     const job = new AbortController();
@@ -39,7 +39,7 @@ export function usePdfCompression() {
     try {
       const result = await compressPdf(file, job.signal, (progress) => {
         if (!job.signal.aborted) setState({ status: "running", progress });
-      }, targetBytes);
+      }, options);
       if (!job.signal.aborted) setState({ status: "complete", result });
     } catch (error) {
       if (!job.signal.aborted) {

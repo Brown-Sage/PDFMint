@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { downloadFile } from "../../app/download";
+import type { CompressionProgress } from "../../pdf/compress.service";
 import { DownloadButton } from "../workspace/DownloadButton";
 import { PdfDropZone } from "../workspace/PdfDropZone";
 import { ToolFrame } from "../workspace/ToolFrame";
@@ -19,10 +20,20 @@ function savingsLabel(original: number, result: number) {
   return `${percent.toLocaleString(undefined, { maximumFractionDigits: 1 })}% smaller`;
 }
 
+function progressLabel(progress: CompressionProgress | null) {
+  switch (progress?.kind) {
+    case "lossless": return `Writing optimized PDF… ${progress.percent}%`;
+    case "images": return `Testing image compression… pass ${progress.attempt} of ${progress.total}`;
+    case "raster": return `Aggressive compression… pass ${progress.attempt} of ${progress.total}, page ${progress.page} of ${progress.pageCount}`;
+    default: return "Preparing PDF…";
+  }
+}
+
 export function CompressTool() {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [target, setTarget] = useState("");
+  const [aggressive, setAggressive] = useState(false);
   const [fileError, setFileError] = useState("");
   const [showPreview, setShowPreview] = useState(false);
   const { state, run, reset, cancel } = usePdfCompression();
@@ -30,6 +41,7 @@ export function CompressTool() {
   const optimized = result?.optimized;
   const targetBytes = target === "" ? undefined : Math.floor(Number(target) * 1_000_000);
   const validTarget = targetBytes === undefined || (Number.isSafeInteger(targetBytes) && targetBytes > 0);
+  const missedTarget = result && targetBytes !== undefined && (optimized?.size ?? file?.size ?? 0) > targetBytes;
   const choose = () => input.current?.click();
 
   function selectFiles(files: File[]) {
@@ -46,6 +58,7 @@ export function CompressTool() {
     reset();
     setFileError("");
     setShowPreview(false);
+    setAggressive(false);
     setFile(picked);
   }
 
@@ -91,6 +104,23 @@ export function CompressTool() {
                 : "Enter a positive target size in MB, or leave it blank for lossless optimization."}
             </p>
           </div>
+          {targetBytes !== undefined && (
+            <div className="compression-fallback">
+              <label className="inline-field">
+                <input type="checkbox" checked={aggressive} disabled={!validTarget || state.status === "running"}
+                  aria-describedby="compression-fallback-hint" onChange={(event) => {
+                    setAggressive(event.target.checked);
+                    setShowPreview(false);
+                    reset();
+                  }} />
+                Allow aggressive compression if needed
+              </label>
+              <p id="compression-fallback-hint" className="panel-note">
+                If the normal methods miss the target, the tool can turn pages into images. Small text may blur,
+                and text, links, and forms will no longer be interactive in that copy.
+              </p>
+            </div>
+          )}
           <dl className="compression-sizes">
             <div><dt>Original</dt><dd title={`${file.size.toLocaleString()} bytes`}>{fileSize(file.size)}</dd></div>
             {result && (optimized || targetBytes === undefined) && (
@@ -100,11 +130,7 @@ export function CompressTool() {
           </dl>
           {state.status === "running" ? (
             <>
-              <p className="panel-note" role="status">
-                {state.progress === null ? "Preparing PDF…" : state.progress.kind === "lossless"
-                  ? `Writing optimized PDF… ${state.progress.percent}%`
-                  : `Testing image compression… pass ${state.progress.attempt} of ${state.progress.total}`}
-              </p>
+              <p className="panel-note" role="status">{progressLabel(state.progress)}</p>
               <progress className="compression-progress" max={100}
                 value={state.progress?.kind === "lossless" ? state.progress.percent : undefined}
                 aria-label="Compression progress" />
@@ -127,13 +153,18 @@ export function CompressTool() {
                 <p className="panel-note">This method did not make the PDF smaller. Keep your original.</p>
               )}
               {result.imageCompressionFailed && <p className="panel-note">The image compression pass could not finish.</p>}
+              {missedTarget && !aggressive && <p className="panel-note">Enable aggressive compression to try a smaller copy.</p>}
+              {result.rasterized && (
+                <p className="panel-note">Pages were converted to images. Text is no longer selectable, and links and forms are static.</p>
+              )}
+              {result.rasterCompressionFailed && <p className="panel-note">The aggressive compression pass could not finish.</p>}
             </div>
           ) : (
             <>
               {state.status === "cancelled" && <p className="panel-note" role="status">Compression canceled. The original is unchanged.</p>}
               <button type="button" className="button button-primary" disabled={!validTarget} onClick={() => {
                 setFileError("");
-                void run(file, targetBytes);
+                void run(file, { targetBytes, aggressive });
               }}>{targetBytes === undefined ? "Optimize PDF" : "Compress to target"}</button>
             </>
           )}
