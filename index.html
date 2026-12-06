@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Organize, convert, and protect PDFs directly in your browser." />
     <meta name="theme-color" content="#f5f8fc" />
+    <script>
+      (() => {
+        let theme;
+        try { theme = localStorage.getItem("pdf-workbench-theme"); } catch {}
+        const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) {
+          document.documentElement.classList.add("dark");
+          document.querySelector('meta[name="theme-color"]').content = "#0c1625";
+        }
+      })();
+    </script>
     <title>PDF Workbench</title>
   </head>
   <body>

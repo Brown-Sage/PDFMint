@@ -56,6 +56,24 @@
   --radius: 12px;
 }
 
+:root.dark {
+  color-scheme: dark;
+  --background: #0c1625;
+  --foreground: #eaf3ff;
+  --card: #142337;
+  --primary: #83b8ff;
+  --primary-foreground: #10243f;
+  --secondary: #203653;
+  --secondary-foreground: #d4e8ff;
+  --muted: #1d3049;
+  --muted-foreground: #a8bed7;
+  --accent: #23416a;
+  --accent-foreground: #e5f1ff;
+  --destructive: #ae3c53;
+  --border: #2b4562;
+  --ring: #75abf6;
+}
+
 @layer base {
   * {
     @apply border-border;

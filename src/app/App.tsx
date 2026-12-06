@@ -10,6 +10,7 @@ import { ImagesToPdfTool } from "../features/images/ImagesToPdfTool";
 import { PasswordTool } from "../features/password/PasswordTool";
 import { ToolWorkspace } from "../features/workspace/ToolWorkspace";
 import { usePdfWorkspace } from "../features/workspace/usePdfWorkspace";
+import { ThemeToggle } from "./ThemeToggle";
 import { availableTools, currentTool, tools } from "./tools";
 
 const icons = {
@@ -61,6 +62,7 @@ export function App() {
               <ShieldCheck size={16} aria-hidden="true" />
               <span>Files stay on your device</span>
             </Badge>
+            <ThemeToggle />
           </div>
         </div>
       </header>

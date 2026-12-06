@@ -47,6 +47,29 @@ async function pageCommands(bytes: Uint8Array) {
   });
 }
 
+test("follows the system theme until the header toggle sets a preference", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("./");
+  const root = page.locator("html");
+  const toggle = page.getByRole("button", { name: "Dark mode", exact: true });
+  await expect(root).toHaveClass(/\bdark\b/);
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).not.toHaveClass(/\bdark\b/);
+  await toggle.press("Space");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: /Merge PDFs/ }).click();
+  await expect(page.getByRole("heading", { name: "Merge PDFs", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(root).toHaveClass(/\bdark\b/);
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+  await toggle.click();
+  await expect(root).not.toHaveClass(/\bdark\b/);
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+});
+
 test("organizes PDFs offline, then exports the edited order and rotation after undo", async ({ page, context }) => {
   await openTool(page, "", "Choose PDFs");
   await context.setOffline(true);
