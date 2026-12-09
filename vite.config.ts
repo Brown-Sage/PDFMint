@@ -34,8 +34,8 @@ export default defineConfig({
           rename: { stripBase: 2 },
         },
         {
-          src: "node_modules/@fontsource-variable/space-grotesk/LICENSE",
-          dest: "licenses/space-grotesk",
+          src: "node_modules/@fontsource-variable/ibm-plex-sans/LICENSE",
+          dest: "licenses/ibm-plex-sans",
           rename: { stripBase: true },
         },
       ],

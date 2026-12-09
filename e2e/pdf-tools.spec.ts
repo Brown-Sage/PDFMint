@@ -52,11 +52,16 @@ test("follows the system theme until the header toggle sets a preference", async
   await page.goto("./");
   const root = page.locator("html");
   const toggle = page.getByRole("button", { name: "Dark mode", exact: true });
+  const header = page.getByRole("banner");
+  const uploadPanel = page.locator(".intake-panel");
+  const panelColor = () => uploadPanel.evaluate((panel) => getComputedStyle(panel).backgroundColor);
   await expect(root).toHaveClass(/\bdark\b/);
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(header).toHaveCSS("background-color", await panelColor());
 
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).not.toHaveClass(/\bdark\b/);
+  await expect(header).toHaveCSS("background-color", await panelColor());
   await toggle.press("Space");
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("link", { name: /Merge PDFs/ }).click();

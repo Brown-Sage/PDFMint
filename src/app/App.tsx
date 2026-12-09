@@ -1,9 +1,6 @@
-import { ArrowRight, Combine, FileImage, FileStack, Files, FileText, Hash, Images, Lock, LockOpen, Scissors, ShieldCheck, Stamp } from "lucide-react";
+import { ChevronRight, Combine, FileImage, FileStack, Files, FileText, Hash, Images, Lock, LockOpen, Scissors, ShieldCheck, Stamp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { DotPattern } from "@/components/ui/dot-pattern";
-import { ShineBorder } from "@/components/ui/shine-border";
 // import { CompressTool } from "../features/compress/CompressTool";
 import { PdfDropZone } from "../features/workspace/PdfDropZone";
 import { ImagesToPdfTool } from "../features/images/ImagesToPdfTool";
@@ -11,7 +8,8 @@ import { PasswordTool } from "../features/password/PasswordTool";
 import { ToolWorkspace } from "../features/workspace/ToolWorkspace";
 import { usePdfWorkspace } from "../features/workspace/usePdfWorkspace";
 import { ThemeToggle } from "./ThemeToggle";
-import { availableTools, currentTool, tools } from "./tools";
+import { UploadIllustration } from "./UploadIllustration";
+import { availableTools, currentTool, toolGroups, tools } from "./tools";
 
 const icons = {
   organize: FileStack, merge: Combine, split: Scissors, extract: FileText, "images-to-pdf": FileImage, "pdf-to-images": Images,
@@ -57,13 +55,10 @@ export function App() {
             <span className="brand-mark"><Files size={19} aria-hidden="true" /></span>
             <span>PDF Workbench</span>
           </a>
-          <div className="header-actions">
-            <Badge variant="outline" className="privacy-label">
-              <ShieldCheck size={16} aria-hidden="true" />
-              <span>Files stay on your device</span>
-            </Badge>
-            <ThemeToggle />
-          </div>
+          <nav className="site-nav" aria-label="Main navigation">
+            <a href="#" aria-current={!tool ? "page" : undefined}>All tools</a>
+          </nav>
+          <ThemeToggle />
         </div>
       </header>
       <input
@@ -81,57 +76,78 @@ export function App() {
       />
       {!tool ? (
         <main className="shell home">
-          <section className="hero" aria-labelledby="hero-title">
-            <div className="hero-copy">
-              <Badge variant="secondary" className="eyebrow">Your browser-based PDF toolkit</Badge>
-              <h1 id="hero-title">Work with PDFs.<br /><span>Keep them local.</span></h1>
-              <p>Organize, convert, and protect PDFs in one workspace. Your files stay on this device.</p>
-            </div>
-            <div className="hero-visual">
-              <DotPattern className="hero-dots" width={19} height={19} cr={1.3} />
-              <Card className="hero-start">
-                <ShineBorder aria-hidden="true" borderWidth={1} shineColor={["var(--ring)", "#8dc7f1"]} />
-                <div className="hero-start-label">
-                  <span>Quick start</span>
-                  <Badge variant="secondary">PDF organizer</Badge>
-                </div>
-                <PdfDropZone
-                  disabled={editor.engine !== "ready" || editor.job !== null}
-                  status={importStatus}
-                  onChoose={chooseFiles}
-                  onDrop={startImport}
-                />
-              </Card>
-            </div>
-          </section>
+          <div className="page-heading">
+            <h1>PDF tools</h1>
+            <p>Organize pages, convert files, and protect PDFs right in your browser.</p>
+          </div>
 
-          <section aria-labelledby="tools-title" className="tool-section">
-            <div className="tool-heading">
-              <h2 id="tools-title">Pick a PDF tool</h2>
-              <Badge variant="outline" className="tool-count">{availableTools.length} tools available</Badge>
+          <div className="home-layout">
+            <div className="home-sidebar">
+              <section aria-labelledby="open-title">
+                <Card className="home-panel intake-panel">
+                  <div className="home-panel-heading">
+                    <h2 id="open-title">Open files</h2>
+                    <span>PDF only</span>
+                  </div>
+                  <div className="home-upload">
+                    <PdfDropZone
+                      disabled={editor.engine !== "ready" || editor.job !== null}
+                      illustration={<UploadIllustration />}
+                      status={importStatus}
+                      onChoose={chooseFiles}
+                      onDrop={startImport}
+                    />
+                  </div>
+                  <p className="home-panel-note">Files open in <strong>Organize PDF</strong>.</p>
+                </Card>
+              </section>
+              <div className="privacy-note">
+                <ShieldCheck size={19} aria-hidden="true" />
+                <div>
+                  <strong>Files stay on your device</strong>
+                  <p>PDFs are processed in your browser and never uploaded.</p>
+                </div>
+              </div>
             </div>
-            <div className="tool-grid">
-              {availableTools.map((id) => {
-                const { title, description } = tools[id];
-                const Icon = icons[id];
-                return (
-                  <a className="tool-link" href={`#${id}`} key={id}>
-                    <Card className="tool-card">
-                      <span className="tool-card-top">
-                        <span className="tool-icon"><Icon size={21} aria-hidden="true" /></span>
-                        <ArrowRight className="tool-arrow" size={17} aria-hidden="true" />
-                      </span>
-                      <strong>{title}</strong>
-                      <span>{description}</span>
-                    </Card>
-                  </a>
-                );
-              })}
-            </div>
-          </section>
+
+            <nav aria-labelledby="tools-title">
+              <div className="directory">
+                <div className="directory-heading">
+                  <h2 id="tools-title">Tool directory</h2>
+                  <span>{availableTools.length} tools</span>
+                </div>
+                {toolGroups.map(({ title: group, ids }) => (
+                  <section className="tool-group" aria-label={group} key={group}>
+                    <div className="tool-group-heading">
+                      <h3>{group}</h3>
+                      <span>{ids.length} tools</span>
+                    </div>
+                    <ul>
+                      {ids.map((id) => {
+                        const { title, description } = tools[id];
+                        const Icon = icons[id];
+                        return (
+                          <li key={id}>
+                            <a className="tool-link" href={`#${id}`}>
+                              <span className="tool-icon"><Icon size={18} aria-hidden="true" /></span>
+                              <span className="tool-copy">
+                                <strong>{title}</strong>
+                                <span>{description}</span>
+                              </span>
+                              <ChevronRight className="tool-arrow" size={15} aria-hidden="true" />
+                            </a>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </nav>
+          </div>
           <footer className="home-footer">
-            <strong>PDF Workbench</strong>
-            <span>Made for files you want to keep private.</span>
+            <span>PDF Workbench</span>
+            <a href="https://github.com/Brown-Sage/pdf-workbench">Source on GitHub</a>
           </footer>
         </main>
       ) : tool === "images-to-pdf" ? (

@@ -1,4 +1,4 @@
-import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/ibm-plex-sans";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";

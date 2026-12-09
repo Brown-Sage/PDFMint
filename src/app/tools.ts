@@ -15,7 +15,14 @@ export const tools = {
 export type Tool = keyof typeof tools;
 
 // Keep the compression metadata for its implementation while the tool is parked.
-export const availableTools = (Object.keys(tools) as Tool[]).filter((tool) => tool !== "compress");
+export const toolGroups = [
+  { title: "Pages", ids: ["organize", "merge", "split", "extract"] },
+  { title: "Convert", ids: ["images-to-pdf", "pdf-to-images"] },
+  { title: "Edit", ids: ["watermark", "page-numbers"] },
+  { title: "Security", ids: ["protect", "unlock"] },
+] as const satisfies readonly { title: string; ids: readonly Tool[] }[];
+
+export const availableTools = toolGroups.flatMap<Tool>(({ ids }) => ids);
 
 export function currentTool() {
   const hash = window.location.hash.slice(1);
