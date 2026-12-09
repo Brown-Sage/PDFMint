@@ -2,6 +2,12 @@ import { useState } from "react";
 import { NativeSelect } from "@/components/ui/native-select";
 import { tools, type Tool } from "../../app/tools";
 import { ExtractTool } from "../extract/ExtractTool";
+import { AnnotateTool } from "../document/AnnotateTool";
+import { BookmarksTool } from "../document/BookmarksTool";
+import { CropTool } from "../document/CropTool";
+import { FillAndSignTool } from "../document/FillAndSignTool";
+import { MetadataTool } from "../document/MetadataTool";
+import { PdfToTextTool } from "../document/PdfToTextTool";
 import { PdfToImagesTool } from "../images/PdfToImagesTool";
 import { MergeTool } from "../merge/MergeTool";
 import { OrganizeTool } from "../organize/OrganizeTool";
@@ -66,6 +72,12 @@ export function ToolWorkspace({ tool, editor, importStatus, onChoose }: ToolWork
               {tool === "pdf-to-images" && <PdfToImagesTool key={source.id} source={source} editor={editor} />}
               {tool === "watermark" && <WatermarkTool key={source.id} source={source} editor={editor} />}
               {tool === "page-numbers" && <PageNumbersTool key={source.id} source={source} editor={editor} />}
+              {tool === "pdf-to-text" && <PdfToTextTool key={source.id} source={source} editor={editor} />}
+              {tool === "crop" && <CropTool key={source.id} source={source} editor={editor} />}
+              {tool === "annotate" && <AnnotateTool key={source.id} source={source} editor={editor} />}
+              {tool === "bookmarks" && <BookmarksTool key={source.id} source={source} editor={editor} />}
+              {tool === "metadata" && <MetadataTool key={source.id} source={source} editor={editor} />}
+              {tool === "fill-and-sign" && <FillAndSignTool key={source.id} source={source} editor={editor} />}
             </section>
           )}
         </div>

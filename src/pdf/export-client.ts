@@ -1,7 +1,8 @@
 import type { ExportRequest } from "./export.service";
-import type { ExportJob, ExportResult } from "./export.worker";
+import type { ExportJob, ExportResult, PdfInspection } from "./export.worker";
 import type { ImagePdfRequest, RasterPage } from "./images-to-pdf.service";
 import type { StampRequest } from "./stamp.service";
+import type { PdfEdit } from "./pdf-edit.service";
 
 let workerReady: Promise<Worker> | undefined;
 let exportQueue = Promise.resolve();
@@ -47,17 +48,39 @@ export function exportStamp(request: StampRequest) {
   return runExport({ ...request, kind: "stamp" });
 }
 
+export function exportEdit(file: File, edit: PdfEdit) {
+  return runExport({ kind: "edit", file, edit });
+}
+
+export async function inspectBookmarks(file: File) {
+  const result = await runJob({ kind: "inspect-bookmarks", file });
+  if (result instanceof ArrayBuffer || result.kind !== "bookmarks") throw new Error("Could not read bookmarks.");
+  return result.bookmarks;
+}
+
+export async function inspectForm(file: File) {
+  const result = await runJob({ kind: "inspect-form", file });
+  if (result instanceof ArrayBuffer || result.kind !== "form") throw new Error("Could not read form fields.");
+  return result.form;
+}
+
 export function exportRasterPages(pages: RasterPage[], signal: AbortSignal) {
   return runExport({ kind: "raster-pages", pages }, signal);
 }
 
-function runExport(request: ExportJob, signal?: AbortSignal): Promise<ArrayBuffer> {
+async function runExport(request: ExportJob, signal?: AbortSignal) {
+  const result = await runJob(request, signal);
+  if (!(result instanceof ArrayBuffer)) throw new Error("Could not export the PDF.");
+  return result;
+}
+
+function runJob(request: ExportJob, signal?: AbortSignal) {
   const result = exportQueue.then(() => sendExport(request, signal));
   exportQueue = result.then(() => undefined, () => undefined);
   return result;
 }
 
-async function sendExport(request: ExportJob, signal?: AbortSignal): Promise<ArrayBuffer> {
+async function sendExport(request: ExportJob, signal?: AbortSignal): Promise<ArrayBuffer | PdfInspection> {
   signal?.throwIfAborted();
   const worker = await getExportWorker();
   signal?.throwIfAborted();
@@ -73,7 +96,7 @@ async function sendExport(request: ExportJob, signal?: AbortSignal): Promise<Arr
     function receiveResult({ data }: MessageEvent<ExportResult>) {
       cleanup();
       if (data.ok) {
-        resolve(data.bytes);
+        resolve("bytes" in data ? data.bytes : data.details);
       } else {
         reject(new Error(data.message));
       }

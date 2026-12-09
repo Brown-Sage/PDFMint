@@ -845,6 +845,268 @@ a:focus-visible {
   background: var(--background);
 }
 
+.export-actions, .handoff-actions, .document-toolbar, .bookmark-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.export-actions, .handoff-actions, .handoff-actions [data-slot="native-select-wrapper"] {
+  max-width: 100%;
+}
+
+.document-toolbar {
+  margin-top: 12px;
+}
+
+.document-toolbar .panel-note {
+  margin: 0;
+}
+
+.document-textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 42px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--foreground);
+  background: var(--card);
+  font-size: 0.9rem;
+}
+
+.document-textarea:focus-visible, .drawing-overlay:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.extracted-text {
+  font-family: ui-monospace, monospace;
+}
+
+.document-preview {
+  display: grid;
+  justify-items: center;
+  margin-top: 14px;
+  padding: clamp(8px, 2vw, 16px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+
+.document-paper {
+  position: relative;
+  width: min(100%, var(--page-width));
+  overflow: hidden;
+  color: #373737;
+  background: white;
+  box-shadow: var(--panel-shadow);
+}
+
+.document-paper canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.document-paper canvas[data-ready="false"] {
+  display: none;
+}
+
+.document-paper p {
+  padding: 12px;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.drawing-overlay, .ink-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.drawing-overlay:focus-visible {
+  outline-offset: -3px;
+}
+
+.drawing-overlay, .signature-pad {
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.drawing-overlay[data-disabled="true"], .signature-pad[data-disabled="true"] {
+  touch-action: auto;
+  cursor: default;
+}
+
+.crop-outline, .annotation-highlight, .annotation-note, .signature-overlay {
+  position: absolute;
+  pointer-events: none;
+}
+
+.crop-outline {
+  border: 2px solid #275794;
+  box-shadow: 0 0 0 200vmax #1117;
+}
+
+.annotation-highlight {
+  background: #ffd11f59;
+  mix-blend-mode: multiply;
+}
+
+.annotation-note {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #6c5202;
+  border-radius: 3px;
+  color: #664800;
+  background: #ffdf50;
+  font-size: 9px;
+  transform: translate(-50%, -50%);
+}
+
+.ink-preview {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ink-preview polyline {
+  fill: none;
+  stroke: #214a88;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.selectable-page-text {
+  position: absolute;
+  inset: 0;
+}
+
+.document-text-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  line-height: 1;
+  text-size-adjust: none;
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size, 1));
+}
+
+.document-text-layer[data-main-rotation="90"] { transform: rotate(90deg) translateY(-100%); }
+.document-text-layer[data-main-rotation="180"] { transform: rotate(180deg) translate(-100%, -100%); }
+.document-text-layer[data-main-rotation="270"] { transform: rotate(270deg) translateX(-100%); }
+
+.document-text-layer :is(span, br) {
+  position: absolute;
+  color: transparent;
+  cursor: text;
+  white-space: pre;
+  transform-origin: 0 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height, 0));
+  transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1)) scale(calc(1 / var(--min-font-size, 1)));
+}
+
+.document-text-layer ::selection {
+  color: transparent;
+  background: #27579455;
+}
+
+.document-paper .text-layer-status {
+  position: absolute;
+  inset: auto 0 0;
+  background: #fffef6ee;
+  pointer-events: none;
+}
+
+.signature-pad {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 420px);
+  aspect-ratio: 3 / 1;
+  margin-top: 12px;
+  border: 1px dashed var(--drop-border);
+  border-radius: var(--radius);
+  color: #585858;
+  background: white;
+  font-size: 0.875rem;
+}
+
+.signature-overlay {
+  object-fit: contain;
+  outline: 1px dashed #275794;
+}
+
+.document-note-list, .bookmark-list, .metadata-list, .document-form-fields {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.document-note-list li, .bookmark-row, .metadata-list > div {
+  padding: 8px 10px;
+  border: 1px solid var(--soft-border);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  overflow-wrap: anywhere;
+}
+
+.bookmark-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.metadata-list > div {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 3fr);
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.metadata-list dt {
+  font-weight: 600;
+}
+
+.document-form-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+}
+
+.document-form-fields label {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+
+.document-form-fields .document-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.document-checkbox input {
+  order: -1;
+  accent-color: var(--primary);
+}
+
+.document-form-fields [data-slot="native-select-wrapper"] {
+  max-width: 100%;
+}
+
 @media (width > 600px) {
   .tool-group li:last-child:nth-child(odd):not(:first-child) {
     position: relative;
@@ -872,6 +1134,14 @@ a:focus-visible {
   .home-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
+  }
+
+  .bookmark-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .bookmark-actions {
+    grid-column: 1 / -1;
   }
 }
 

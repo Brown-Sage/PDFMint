@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
-import { decodePDFRawStream, degrees, PDFArray, PDFDocument, PDFRawStream, rgb, StandardFonts } from "pdf-lib";
+import { decodePDFRawStream, degrees, PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, rgb, StandardFonts } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 type PageDimensions = [width: number, height: number, rotation: number];
@@ -102,6 +102,172 @@ test("reveals the new theme from the toggle and skips the reveal with reduced mo
   await toggle.click();
   await expect(root).not.toHaveClass(/\bdark\b/);
   await expect(root).not.toHaveAttribute("data-theme-reveal", "");
+});
+
+test("passes a merged and numbered PDF between tools without downloading", async ({ page, context }) => {
+  await openTool(page, "merge", "Choose PDFs");
+  await context.setOffline(true);
+  await page.getByLabel("Select PDF files").setInputFiles([report, appendix]);
+  const target = page.getByLabel("Continue in another tool");
+  const proceed = page.getByRole("button", { name: "Continue", exact: true });
+  let downloads = 0;
+  page.on("download", () => { downloads += 1; });
+  await target.selectOption("page-numbers");
+  await proceed.click();
+  await expect(page.getByRole("heading", { name: "Add page numbers", exact: true })).toBeVisible();
+  await expect(page.getByText("merged.pdf", { exact: true })).toBeVisible();
+  await target.selectOption("pdf-to-text");
+  await proceed.click();
+  await expect(page.getByRole("heading", { name: "PDF to text", exact: true })).toBeVisible();
+  await expect(page.getByText("numbered.pdf", { exact: true })).toBeVisible();
+  await page.getByLabel("Page ranges").fill("2-3");
+  await page.getByRole("button", { name: "Extract text" }).click();
+  await expect(page.getByLabel("Extracted text")).toHaveValue("2\n\n3");
+  expect(downloads).toBe(0);
+  const { bytes } = await downloadFile(page, "Download text");
+  expect(bytes.toString()).toBe("2\n\n3");
+});
+
+test("crops only selected pages using their rotated visible coordinates", async ({ page }) => {
+  await openTool(page, "crop");
+  await page.getByLabel("Select PDF files").setInputFiles(report);
+  await page.getByLabel("Apply to").selectOption("ranges");
+  await page.getByLabel("Crop page ranges").fill("2");
+  await page.getByLabel("Top %").fill("10");
+  await page.getByLabel("Left %").fill("20");
+  const { bytes } = await downloadFile(page, "Download cropped PDF");
+  const output = await PDFDocument.load(bytes);
+  expect(output.getPage(0).getCropBox()).toEqual({ x: 0, y: 0, width: 200, height: 300 });
+  expect(output.getPage(1).getCropBox()).toEqual({ x: 22, y: 64, width: 198, height: 256 });
+  expect(output.getPage(1).getRotation().angle).toBe(90);
+  expect(output.getPageCount()).toBe(3);
+});
+
+test("writes real highlight, text note, and ink annotations", async ({ page }) => {
+  await openTool(page, "annotate");
+  await page.getByLabel("Select PDF files").setInputFiles(report);
+  const markup = page.getByLabel("Markup");
+  const preview = page.locator(".drawing-overlay");
+  async function draw() {
+    await preview.scrollIntoViewIfNeeded();
+    const frame = await preview.boundingBox();
+    if (!frame) throw new Error("No page preview.");
+    await page.mouse.move(frame.x + frame.width * 0.2, frame.y + frame.height * 0.3);
+    await page.mouse.down();
+    await page.mouse.move(frame.x + frame.width * 0.5, frame.y + frame.height * 0.4, { steps: 8 });
+    await page.mouse.up();
+  }
+  await draw();
+  await markup.selectOption("note");
+  await page.getByRole("textbox", { name: "Note text" }).fill("Check this paragraph.");
+  await page.getByRole("button", { name: "Place note on page 1" }).press("Enter");
+  await markup.selectOption("ink");
+  await draw();
+  const { bytes } = await downloadFile(page, "Download annotated PDF");
+  const output = await PDFDocument.load(bytes);
+  const annots = output.getPage(0).node.Annots()!;
+  expect(annots.size()).toBe(3);
+  expect(Array.from({ length: annots.size() }, (_, index) => annots.lookup(index, PDFDict).get(PDFName.of("Subtype"))?.toString()))
+    .toEqual(["/Highlight", "/Text", "/Ink"]);
+  expect(annots.lookup(1, PDFDict).lookup(PDFName.of("Contents"), PDFHexString).decodeText()).toBe("Check this paragraph.");
+});
+
+test("highlights selected text on a rotated page", async ({ page }) => {
+  const input = await PDFDocument.create();
+  const rotated = input.addPage([260, 320]);
+  rotated.drawText("Selected words", { x: 40, y: 180, size: 14 });
+  rotated.setRotation(degrees(90));
+  await openTool(page, "annotate");
+  await page.getByLabel("Select PDF files").setInputFiles({
+    name: "Rotated.pdf", mimeType: "application/pdf", buffer: Buffer.from(await input.save()),
+  });
+  await page.getByLabel("Markup").selectOption("text");
+  const line = page.locator(".document-text-layer span").filter({ hasText: "Selected words" });
+  await expect(line).toBeVisible();
+  await line.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await page.getByRole("button", { name: "Highlight selection" }).click();
+  const { bytes } = await downloadFile(page, "Download annotated PDF");
+  const output = await PDFDocument.load(bytes);
+  const annotation = output.getPage(0).node.Annots()!.lookup(0, PDFDict);
+  expect(annotation.lookup(PDFName.of("QuadPoints"), PDFArray).size()).toBe(8);
+  const bounds = annotation.lookup(PDFName.of("Rect"), PDFArray).asRectangle();
+  expect(Math.abs(bounds.x - 40)).toBeLessThan(3);
+  expect(bounds.y).toBeGreaterThan(170);
+  expect(bounds.y + bounds.height).toBeLessThan(195);
+});
+
+test("fills interactive fields and stamps a drawn signature on the chosen page", async ({ page, context }) => {
+  const input = await PDFDocument.create();
+  const first = input.addPage([260, 320]);
+  input.addPage([280, 340]);
+  const form = input.getForm();
+  form.createTextField("Full name").addToPage(first, { x: 10, y: 240, width: 120, height: 22 });
+  form.createCheckBox("Approved").addToPage(first, { x: 10, y: 200 });
+  const payload = { name: "Form.pdf", mimeType: "application/pdf", buffer: Buffer.from(await input.save()) };
+  await openTool(page, "fill-and-sign");
+  await context.setOffline(true);
+  await page.getByLabel("Select PDF files").setInputFiles(payload);
+  await page.getByLabel("Full name", { exact: true }).fill("Casey Taylor");
+  await page.getByLabel("Approved", { exact: true }).check();
+  await page.getByLabel("Signature style").selectOption("draw");
+  const pad = page.getByRole("group", { name: "Draw your signature" });
+  await pad.scrollIntoViewIfNeeded();
+  const box = await pad.boundingBox();
+  if (!box) throw new Error("No signature pad.");
+  await page.mouse.move(box.x + 25, box.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 125, box.y + 45, { steps: 8 });
+  await page.mouse.up();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Use signature" }).click();
+  await expect(page.getByAltText("Signature placement")).toBeVisible();
+  const { bytes } = await downloadFile(page, "Download filled PDF");
+  const output = await PDFDocument.load(bytes);
+  expect(output.getForm().getTextField("Full name").getText()).toBe("Casey Taylor");
+  expect(output.getForm().getCheckBox("Approved").isChecked()).toBe(true);
+  expect(output.getPage(1).node.Resources()?.lookup(PDFName.of("XObject"), PDFDict).keys()).toHaveLength(1);
+});
+
+test("adds nested bookmarks, then removes document info and XMP without losing the outline", async ({ page }) => {
+  const input = await PDFDocument.create();
+  input.addPage([260, 320]);
+  input.addPage([280, 340]);
+  input.setAuthor("Private author");
+  input.setTitle("Private title");
+  input.catalog.set(PDFName.of("Metadata"), input.context.register(input.context.stream(
+    '<?xpacket begin=""?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:description>Private XMP</dc:description></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>',
+    { Type: "Metadata", Subtype: "XML" },
+  )));
+  await openTool(page, "bookmarks");
+  await page.getByLabel("Select PDF files").setInputFiles({
+    name: "Outline.pdf", mimeType: "application/pdf", buffer: Buffer.from(await input.save()),
+  });
+  await page.getByRole("button", { name: "Add bookmark for page 1" }).click();
+  await page.getByRole("textbox", { name: "Bookmark 1 title" }).fill("Section");
+  await page.getByRole("button", { name: "Add child to bookmark 1" }).click();
+  await page.getByRole("textbox", { name: "Bookmark 2 title" }).fill("Details");
+  await page.getByRole("spinbutton", { name: "Bookmark 2 destination page" }).fill("2");
+  await page.getByLabel("Continue in another tool").selectOption("metadata");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByText("Private author", { exact: true })).toBeVisible();
+  const { bytes } = await downloadFile(page, "Download PDF without metadata");
+  const output = await PDFDocument.load(bytes, { updateMetadata: false });
+  expect(output.getPageCount()).toBe(2);
+  expect(output.context.trailerInfo.Info).toBeUndefined();
+  expect(output.catalog.has(PDFName.of("Metadata"))).toBe(false);
+  expect(bytes.includes("Private XMP")).toBe(false);
+  const root = output.catalog.lookup(PDFName.of("Outlines"), PDFDict);
+  const section = root.lookup(PDFName.of("First"), PDFDict);
+  const child = section.lookup(PDFName.of("First"), PDFDict);
+  expect(section.lookup(PDFName.of("Title"), PDFHexString).decodeText()).toBe("Section");
+  expect(child.lookup(PDFName.of("Title"), PDFHexString).decodeText()).toBe("Details");
+  expect(child.lookup(PDFName.of("Dest"), PDFArray).get(0)).toBe(output.getPage(1).ref);
 });
 
 test("organizes PDFs offline, then exports the edited order and rotation after undo", async ({ page, context }) => {

@@ -6,7 +6,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { exportImages } from "../../pdf/export-client";
 import type { ImagePageSize } from "../../pdf/images-to-pdf.service";
 import { moveItems } from "../../pdf/page-plan";
-import { DownloadButton } from "../workspace/DownloadButton";
+import { DownloadButton, type PdfHandoff } from "../workspace/DownloadButton";
 import { PdfDropZone } from "../workspace/PdfDropZone";
 import { ToolFrame } from "../workspace/ToolFrame";
 import { useLocalDownload } from "../workspace/useLocalDownload";
@@ -22,13 +22,13 @@ function ImagePreview({ file }: { file: File }) {
   return <div className="thumbnail-frame">{url && <img src={url} alt="" loading="lazy" />}</div>;
 }
 
-export function ImagesToPdfTool() {
+export function ImagesToPdfTool({ onHandoff }: { onHandoff: PdfHandoff }) {
   const input = useRef<HTMLInputElement>(null);
   const nextId = useRef(0);
   const [images, setImages] = useState<{ id: string; file: File }[]>([]);
   const [pageSize, setPageSize] = useState<ImagePageSize>("fit");
   const [importError, setImportError] = useState("");
-  const { busy, error, notice, run, clear } = useLocalDownload();
+  const { busy, error, notice, run, clear } = useLocalDownload(onHandoff);
 
   function addImages(files: File[]) {
     if (busy || files.length === 0) return;
@@ -62,11 +62,11 @@ export function ImagesToPdfTool() {
         <section className="workspace-panel" aria-label="Image pages">
           <div className="panel-heading panel-title">
             <h2>Images <Badge variant="secondary">{images.length}</Badge></h2>
-            <DownloadButton label="Download PDF" disabled={busy} onClick={() => {
+            <DownloadButton label="Download PDF" disabled={busy} handoff="pdf" onClick={(next) => {
               void run("images.pdf", async () => {
                 const bytes = await exportImages({ images: images.map(({ file }) => file), pageSize });
                 return new Blob([bytes], { type: "application/pdf" });
-              });
+              }, next);
             }} />
           </div>
           <div className="editor-toolbar">

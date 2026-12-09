@@ -17,12 +17,12 @@ export function WatermarkTool({ source, editor }: { source: PreviewSource; edito
     <>
       <div className="panel-title panel-heading">
         <h2>Watermark settings</h2>
-        <DownloadButton label="Download watermarked PDF" disabled={!stamp || locked} onClick={() => {
+        <DownloadButton label="Download watermarked PDF" handoff="pdf" disabled={!stamp || locked} onClick={(next) => {
           if (!stamp) return;
           void editor.downloadGenerated("watermarked.pdf", async () => {
             const bytes = await exportStamp({ file: source.file, stamp });
             return new Blob([bytes], { type: "application/pdf" });
-          });
+          }, next);
         }} />
       </div>
       <div className="editor-toolbar">

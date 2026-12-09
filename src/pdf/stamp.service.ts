@@ -1,4 +1,5 @@
 import { degrees, PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
+import { visibleBox } from "./page-geometry";
 
 export type NumberPlacement = "bottom-center" | "bottom-right" | "top-right";
 type Watermark = { kind: "watermark"; text: string; opacity: number };
@@ -10,25 +11,6 @@ export interface StampRequest {
   file: File;
   stamp: PdfStamp;
   previewPage?: number;
-}
-
-function visibleBox(page: PDFPage) {
-  const { x, y, width, height } = page.getCropBox();
-  const rotation = ((page.getRotation().angle % 360) + 360) % 360;
-  const swapped = rotation === 90 || rotation === 270;
-  return {
-    width: swapped ? height : width,
-    height: swapped ? width : height,
-    rotation,
-    position(left: number, bottom: number) {
-      switch (rotation) {
-        case 90: return { x: x + width - bottom, y: y + left };
-        case 180: return { x: x + width - left, y: y + height - bottom };
-        case 270: return { x: x + bottom, y: y + height - left };
-        default: return { x: x + left, y: y + bottom };
-      }
-    },
-  };
 }
 
 function watermark(page: PDFPage, font: PDFFont, stamp: Watermark) {

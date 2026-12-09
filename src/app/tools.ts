@@ -5,6 +5,12 @@ export const tools = {
   extract: { title: "Extract pages", description: "Save selected pages as a new PDF.", single: true },
   "images-to-pdf": { title: "Images to PDF", description: "Combine JPG and PNG images into a PDF.", single: false },
   "pdf-to-images": { title: "PDF to images", description: "Export PDF pages as JPG or PNG images.", single: true },
+  "pdf-to-text": { title: "PDF to text", description: "Copy or download selectable text from PDF pages.", single: true },
+  crop: { title: "Crop PDF", description: "Trim margins on one page, a range, or the whole PDF.", single: true },
+  "fill-and-sign": { title: "Fill and sign", description: "Fill form fields and place a typed or drawn signature.", single: true },
+  annotate: { title: "Annotate PDF", description: "Highlight, add notes, and draw on PDF pages.", single: true },
+  bookmarks: { title: "Edit bookmarks", description: "View and edit the document outline.", single: true },
+  metadata: { title: "Remove metadata", description: "Inspect and remove document properties and XMP metadata.", single: true },
   watermark: { title: "Add watermark", description: "Stamp text across every page of a PDF.", single: true },
   "page-numbers": { title: "Add page numbers", description: "Number all pages or just the ranges you choose.", single: true },
   protect: { title: "Protect PDF", description: "Require a password to open a PDF.", single: true },
@@ -16,10 +22,10 @@ export type Tool = keyof typeof tools;
 
 // Keep the compression metadata for its implementation while the tool is parked.
 export const toolGroups = [
-  { title: "Pages", ids: ["organize", "merge", "split", "extract"] },
-  { title: "Convert", ids: ["images-to-pdf", "pdf-to-images"] },
-  { title: "Edit", ids: ["watermark", "page-numbers"] },
-  { title: "Security", ids: ["protect", "unlock"] },
+  { title: "Pages", ids: ["organize", "merge", "split", "extract", "crop", "bookmarks"] },
+  { title: "Convert", ids: ["images-to-pdf", "pdf-to-images", "pdf-to-text"] },
+  { title: "Edit", ids: ["watermark", "page-numbers", "fill-and-sign", "annotate"] },
+  { title: "Security", ids: ["protect", "unlock", "metadata"] },
 ] as const satisfies readonly { title: string; ids: readonly Tool[] }[];
 
 export const availableTools = toolGroups.flatMap<Tool>(({ ids }) => ids);

@@ -2,20 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createPasswordEngine, type PasswordEngine } from "../../pdf/password.service";
-import { DownloadButton } from "../workspace/DownloadButton";
+import { DownloadButton, type PdfHandoff } from "../workspace/DownloadButton";
 import { PdfDropZone } from "../workspace/PdfDropZone";
 import { ToolFrame } from "../workspace/ToolFrame";
 import { useLocalDownload } from "../workspace/useLocalDownload";
 
-export function PasswordTool({ tool }: { tool: "protect" | "unlock" }) {
+export function PasswordTool({ tool, onHandoff, initialFile }: {
+  tool: "protect" | "unlock"; onHandoff: PdfHandoff; initialFile?: File;
+}) {
   const input = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState<File | null>(initialFile ?? null);
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [engine, setEngine] = useState<PasswordEngine | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [fileError, setFileError] = useState("");
-  const { busy, error, notice, run, clear } = useLocalDownload();
+  const { busy, error, notice, run, clear } = useLocalDownload(onHandoff);
   const protecting = tool === "protect";
   const passwordError = password.includes("\0") ? "The password cannot contain null characters."
     : protecting && new TextEncoder().encode(password).length > 127 ? "Use a password that fits within 127 UTF-8 bytes." : "";
@@ -81,10 +83,11 @@ export function PasswordTool({ tool }: { tool: "protect" | "unlock" }) {
           <div className="panel-title panel-heading">
             <h2>Password settings</h2>
             <DownloadButton label={protecting ? "Download protected PDF" : "Download unlocked PDF"}
-              disabled={!engine || busy || !validPassword || (protecting && password !== confirmation)} onClick={() => {
+              handoff={protecting ? "protected" : "pdf"}
+              disabled={!engine || busy || !validPassword || (protecting && password !== confirmation)} onClick={(next) => {
                 if (!engine) return;
-                if (protecting) void run("protected.pdf", () => engine.protect(file, password));
-                else void run("unlocked.pdf", () => engine.unlock(file, password));
+                if (protecting) void run("protected.pdf", () => engine.protect(file, password), next);
+                else void run("unlocked.pdf", () => engine.unlock(file, password), next);
               }} />
           </div>
           <div className="tool-file">

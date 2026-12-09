@@ -38,10 +38,11 @@ export function ExtractTool({ editor, source }: ExtractToolProps) {
         <DownloadButton
           label={`Download PDF · ${pageCountLabel(indices.length)}`}
           disabled={locked || indices.length === 0}
-          onClick={() => void editor.download([{
+          handoff="pdf"
+          onClick={(next) => void editor.download([{
             name: "extracted-pages.pdf",
             pages: indices.map((index) => planPage(source.id, index)),
-          }], "extracted-pages.pdf")}
+          }], "extracted-pages.pdf", next)}
         />
       </div>
       <div className="extract-field">

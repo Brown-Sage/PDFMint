@@ -14,7 +14,8 @@ export function MergeTool({ editor }: { editor: PdfWorkspace }) {
         <DownloadButton
           label={`Merge & download · ${pageCountLabel(pages.length)}`}
           disabled={sources.length < 2 || job !== null}
-          onClick={() => void download([{ name: "merged.pdf", pages }], "merged.pdf")}
+          handoff="pdf"
+          onClick={(next) => void download([{ name: "merged.pdf", pages }], "merged.pdf", next)}
         />
       </div>
       <p className="panel-note">

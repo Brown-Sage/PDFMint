@@ -1,4 +1,4 @@
-import { ChevronRight, Combine, FileImage, FileStack, Files, FileText, Hash, Images, Lock, LockOpen, Scissors, ShieldCheck, Stamp } from "lucide-react";
+import { Bookmark, ChevronRight, Combine, Crop, FileImage, FileStack, Files, FileText, Hash, Images, ListFilter, Lock, LockOpen, MessageSquare, PenTool, Scissors, ShieldCheck, Stamp, Text } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 // import { CompressTool } from "../features/compress/CompressTool";
@@ -9,24 +9,43 @@ import { ToolWorkspace } from "../features/workspace/ToolWorkspace";
 import { usePdfWorkspace } from "../features/workspace/usePdfWorkspace";
 import { ThemeToggle } from "./ThemeToggle";
 import { UploadIllustration } from "./UploadIllustration";
-import { availableTools, currentTool, toolGroups, tools } from "./tools";
+import { availableTools, currentTool, toolGroups, tools, type Tool } from "./tools";
 
 const icons = {
   organize: FileStack, merge: Combine, split: Scissors, extract: FileText, "images-to-pdf": FileImage, "pdf-to-images": Images,
   watermark: Stamp, "page-numbers": Hash, protect: Lock, unlock: LockOpen,
+  "pdf-to-text": Text, crop: Crop, "fill-and-sign": PenTool, annotate: MessageSquare, bookmarks: Bookmark, metadata: ListFilter,
   // compress: Minimize2,
 };
 
 export function App() {
   const [tool, setTool] = useState(currentTool);
+  const [handoff, setHandoff] = useState<{ tool: Tool; file: File } | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const editor = usePdfWorkspace();
+  const editor = usePdfWorkspace(sendTo);
+
+  function sendTo(tool: Tool, file: File) {
+    setHandoff({ tool, file });
+    window.location.hash = tool;
+    setTool(tool);
+  }
 
   useEffect(() => {
-    const onHashChange = () => setTool(currentTool());
+    const onHashChange = () => {
+      const next = currentTool();
+      setTool(next);
+      setHandoff((pending) => pending?.tool === next ? pending : null);
+    };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
+
+  useEffect(() => {
+    if (!handoff || handoff.tool !== tool || tool === "protect" || tool === "unlock"
+      || editor.job !== null || editor.engine !== "ready") return;
+    setHandoff(null);
+    void editor.addFiles([handoff.file], true);
+  }, [handoff, tool, editor]);
 
   function startImport(files: File[]) {
     if (files.length === 0) return;
@@ -151,9 +170,9 @@ export function App() {
           </footer>
         </main>
       ) : tool === "images-to-pdf" ? (
-        <ImagesToPdfTool />
+        <ImagesToPdfTool onHandoff={sendTo} />
       ) : tool === "protect" || tool === "unlock" ? (
-        <PasswordTool key={tool} tool={tool} />
+        <PasswordTool key={tool} tool={tool} onHandoff={sendTo} initialFile={handoff?.tool === tool ? handoff.file : undefined} />
       // ) : tool === "compress" ? (
       //   <CompressTool />
       ) : (

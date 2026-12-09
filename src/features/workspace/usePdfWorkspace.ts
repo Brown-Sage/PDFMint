@@ -5,6 +5,8 @@ import { exportPages, prepareExport } from "../../pdf/export-client";
 import type { PdfOutput } from "../../pdf/export.service";
 import { createPagePlan, moveItems, type PlannedPage } from "../../pdf/page-plan";
 import { openPdf, preparePreview } from "../../pdf/preview.service";
+import type { Tool } from "../../app/tools";
+import type { PdfHandoff } from "./DownloadButton";
 
 export interface PreviewSource {
   id: string;
@@ -23,7 +25,7 @@ function samePlan(left: PlannedPage[], right: PlannedPage[]) {
   return left.length === right.length && left.every((page, index) => page === right[index]);
 }
 
-export function usePdfWorkspace() {
+export function usePdfWorkspace(onHandoff: PdfHandoff) {
   const [{ sources, pages, history }, setData] = useState<WorkspaceData>({
     sources: [],
     pages: [],
@@ -51,7 +53,7 @@ export function usePdfWorkspace() {
     };
   }, []);
 
-  async function addFiles(files: File[]) {
+  async function addFiles(files: File[], replace = false) {
     if (busy.current || engine !== "ready" || files.length === 0) return;
 
     busy.current = true;
@@ -82,11 +84,16 @@ export function usePdfWorkspace() {
 
       if (imported.length > 0) {
         const addedPages = createPagePlan(imported);
-        setData((current) => ({
-          sources: [...current.sources, ...imported],
-          pages: [...current.pages, ...addedPages],
-          history: current.history.map((previous) => [...previous, ...addedPages]),
-        }));
+        if (replace) {
+          setData({ sources: imported, pages: addedPages, history: [] });
+          for (const source of sources) void source.pdf.loadingTask.destroy().catch(() => undefined);
+        } else {
+          setData((current) => ({
+            sources: [...current.sources, ...imported],
+            pages: [...current.pages, ...addedPages],
+            history: current.history.map((previous) => [...previous, ...addedPages]),
+          }));
+        }
       }
       setErrors(failures);
       if (imported.length > 0) {
@@ -145,7 +152,7 @@ export function usePdfWorkspace() {
     });
   }
 
-  async function download(outputs: PdfOutput[], fileName: string) {
+  async function download(outputs: PdfOutput[], fileName: string, next?: Tool) {
     if (outputs.length === 0 || outputs.some(({ pages }) => pages.length === 0)) return;
     await downloadGenerated(fileName, async () => {
       const bytes = await exportPages({
@@ -153,10 +160,10 @@ export function usePdfWorkspace() {
         outputs,
       });
       return new Blob([bytes], { type: outputs.length === 1 ? "application/pdf" : "application/zip" });
-    });
+    }, outputs.length === 1 ? next : undefined);
   }
 
-  async function downloadGenerated(fileName: string, generate: () => Promise<Blob>) {
+  async function downloadGenerated(fileName: string, generate: () => Promise<Blob>, next?: Tool) {
     if (busy.current) return;
     busy.current = true;
     setJob("exporting");
@@ -164,8 +171,13 @@ export function usePdfWorkspace() {
     setNotice("");
 
     try {
-      downloadFile(await generate(), fileName);
-      setNotice("Download started.");
+      const output = await generate();
+      if (next) {
+        onHandoff(next, new File([output], fileName, { type: "application/pdf" }));
+      } else {
+        downloadFile(output, fileName);
+        setNotice("Download started.");
+      }
     } catch (error) {
       setErrors([error instanceof Error ? error.message : "Could not export the PDF. Try again."]);
     } finally {

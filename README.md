@@ -10,8 +10,14 @@ A browser-based PDF workspace. Documents are processed on your device.
 | **Extract pages** | Select thumbnails or enter page ranges to export one PDF in source order. |
 | **Images to PDF** | Arrange JPG and PNG images, then export one image per page at its natural aspect ratio. |
 | **PDF to images** | Export selected or all pages in JPG or PNG, at up to 216 pixels per PDF inch. Multi-page exports download as a ZIP. Images are limited to 24 megapixels and 8,192 pixels per side, and batches to 256 MB of encoded images. |
+| **PDF to text** | Copy or download selectable text from all pages or specific ranges. Image-only scans need a text layer. |
+| **Crop PDF** | Drag a crop rectangle or set margins for the current page, ranges, or every page. |
 | **Add watermark** | Preview and stamp a diagonal text watermark on every page, with adjustable opacity. Supports Latin text and common punctuation. |
 | **Add page numbers** | Preview and number all or selected pages with a starting number and placement of your choice. |
+| **Fill and sign** | Fill standard interactive PDF form fields and place a visible typed or drawn signature. |
+| **Annotate PDF** | Add highlights, notes, and freehand ink as PDF annotations. |
+| **Edit bookmarks** | Add, rename, retarget, nest, and remove bookmarks in the PDF outline. |
+| **Remove metadata** | Inspect document properties and export a copy without the document info and XMP metadata. |
 | **Protect PDF** | Encrypt a PDF with a password using AES-256. The qpdf engine runs in a browser worker. |
 | **Unlock PDF** | Download a decrypted copy by supplying the existing PDF password. |
 <!-- Compress PDF is temporarily disabled. Its code and tests are retained. -->
@@ -25,7 +31,11 @@ npm ci --include=dev
 npm run dev
 ```
 
-Drop files on the home screen to open the organizer, or choose a specific tool. To try the production build locally:
+Drop files on the home screen to open the organizer, or choose a specific tool.
+
+For tools that produce a single PDF, select a destination in **Continue in…** to open the result in another tool without downloading it first.
+
+To try the production build locally:
 
 ```sh
 npm run build

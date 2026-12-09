@@ -34,7 +34,8 @@ export function OrganizeTool({ editor }: { editor: PdfWorkspace }) {
         <DownloadButton
           label={`Download PDF · ${pageCountLabel(pages.length)}`}
           disabled={locked || pages.length === 0}
-          onClick={() => void download([{ name: "organized.pdf", pages }], "organized.pdf")}
+          handoff="pdf"
+          onClick={(next) => void download([{ name: "organized.pdf", pages }], "organized.pdf", next)}
         />
       </div>
       <div className="editor-toolbar" aria-label="Page actions" role="group">

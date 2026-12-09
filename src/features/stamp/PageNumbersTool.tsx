@@ -32,12 +32,12 @@ export function PageNumbersTool({ source, editor }: { source: PreviewSource; edi
     <>
       <div className="panel-title panel-heading">
         <h2>Page number settings</h2>
-        <DownloadButton label="Download numbered PDF" disabled={!stamp || locked} onClick={() => {
+        <DownloadButton label="Download numbered PDF" handoff="pdf" disabled={!stamp || locked} onClick={(next) => {
           if (!stamp) return;
           void editor.downloadGenerated("numbered.pdf", async () => {
             const bytes = await exportStamp({ file: source.file, stamp });
             return new Blob([bytes], { type: "application/pdf" });
-          });
+          }, next);
         }} />
       </div>
       <div className="editor-toolbar">

@@ -2,6 +2,7 @@ import { Plus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { Tool } from "../../app/tools";
 import { createPagePlan, planPage } from "../../pdf/page-plan";
 import { parseRange, rangeIndices } from "../../pdf/page-ranges";
 import { DownloadButton } from "../workspace/DownloadButton";
@@ -28,7 +29,7 @@ export function SplitTool({ editor, source }: SplitToolProps) {
   const zip = ranges.length > 1;
   const canDownload = !locked && validated.every(({ range }) => range !== null);
 
-  function download() {
+  function download(next?: Tool) {
     const outputs = validated.flatMap(({ range }, index) => {
       if (!range) return [];
       const prefix = zip ? `${String(index + 1).padStart(2, "0")}-` : "";
@@ -38,7 +39,7 @@ export function SplitTool({ editor, source }: SplitToolProps) {
       }];
     });
     if (outputs.length === ranges.length) {
-      void editor.download(outputs, zip ? "split-pdfs.zip" : outputs[0].name);
+      void editor.download(outputs, zip ? "split-pdfs.zip" : outputs[0].name, next);
     }
   }
 
@@ -49,6 +50,7 @@ export function SplitTool({ editor, source }: SplitToolProps) {
         <DownloadButton
           label={zip ? `Download ${ranges.length} PDFs as ZIP` : "Download PDF"}
           disabled={!canDownload}
+          handoff={zip ? undefined : "pdf"}
           onClick={download}
         />
       </div>
