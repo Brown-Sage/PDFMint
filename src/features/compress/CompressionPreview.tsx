@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { openPdf } from "../../pdf/preview.service";
 import { PdfThumbnail } from "../workspace/PdfThumbnail";
@@ -47,11 +48,11 @@ export function CompressionPreview({ original, optimized }: { original: File; op
   return (
     <section className="compression-preview" aria-label="Comparison preview">
       <div className="editor-toolbar">
-        <button type="button" className="button button-secondary" disabled={page === 1}
-          onClick={() => setPage((current) => current - 1)}>Previous page</button>
+        <Button type="button" variant="outline" disabled={page === 1}
+          onClick={() => setPage((current) => current - 1)}>Previous page</Button>
         <span role="status">Page {page} of {pageCount}</span>
-        <button type="button" className="button button-secondary" disabled={page === pageCount}
-          onClick={() => setPage((current) => current + 1)}>Next page</button>
+        <Button type="button" variant="outline" disabled={page === pageCount}
+          onClick={() => setPage((current) => current + 1)}>Next page</Button>
       </div>
       <div className="compression-preview-grid">
         {documents.map((pdf, index) => (

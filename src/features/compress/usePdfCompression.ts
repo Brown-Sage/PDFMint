@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { compressPdf, type CompressionOptions, type CompressionProgress, type CompressionResult } from "../../pdf/compress.service";
+import { compressPdf, ProtectedCompressionError, type CompressionProgress, type CompressionResult } from "../../pdf/compress.service";
+import type { CompressionLevel } from "../../pdf/image-compression.worker";
+
+export type CompressionOutcome =
+  | { file: File; result: CompressionResult }
+  | { file: File; error: string; protected: boolean };
 
 type CompressionState =
   | { status: "idle" }
-  | { status: "running"; progress: CompressionProgress | null }
+  | { status: "running"; index: number; progress: CompressionProgress | null }
   | { status: "cancelled" }
-  | { status: "failed"; message: string }
-  | { status: "complete"; result: CompressionResult };
+  | { status: "complete"; outcomes: CompressionOutcome[] };
 
 export function usePdfCompression() {
   const [state, setState] = useState<CompressionState>({ status: "idle" });
@@ -29,23 +33,31 @@ export function usePdfCompression() {
     setState({ status: "cancelled" });
   }
 
-  async function run(file: File, options: CompressionOptions) {
-    if (active.current) return;
+  async function run(files: File[], level: CompressionLevel) {
+    if (active.current || !files.length) return;
 
     const job = new AbortController();
     active.current = job;
-    setState({ status: "running", progress: null });
-
+    const outcomes: CompressionOutcome[] = [];
     try {
-      const result = await compressPdf(file, job.signal, (progress) => {
-        if (!job.signal.aborted) setState({ status: "running", progress });
-      }, options);
-      if (!job.signal.aborted) setState({ status: "complete", result });
-    } catch (error) {
-      if (!job.signal.aborted) {
-        const message = error instanceof Error ? error.message : "Could not compress this PDF.";
-        setState({ status: "failed", message });
+      for (const [index, file] of files.entries()) {
+        if (job.signal.aborted) return;
+        setState({ status: "running", index, progress: null });
+        try {
+          const result = await compressPdf(file, job.signal, (progress) => {
+            if (!job.signal.aborted) setState({ status: "running", index, progress });
+          }, level);
+          outcomes.push({ file, result });
+        } catch (error) {
+          if (job.signal.aborted) return;
+          outcomes.push({
+            file,
+            error: error instanceof Error ? error.message : "Could not compress this PDF.",
+            protected: error instanceof ProtectedCompressionError,
+          });
+        }
       }
+      if (!job.signal.aborted) setState({ status: "complete", outcomes });
     } finally {
       if (active.current === job) active.current = null;
     }

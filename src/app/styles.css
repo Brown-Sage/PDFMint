@@ -723,19 +723,114 @@ a:focus-visible {
   margin-top: 8px;
 }
 
-.password-panel, .compression-panel {
+.password-panel {
   max-width: 720px;
 }
 
-.compression-panel, .compression-compare {
+.compression-layout {
+  margin-top: 16px;
+}
+
+.compression-layout h2[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.compression-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  align-items: start;
+  gap: 16px;
+}
+
+.compression-files, .compression-outcomes {
+  margin-top: 12px;
+  border-top: 1px solid var(--soft-border);
+}
+
+.compression-files li, .compression-result-row {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+}
+
+.compression-files li {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--soft-border);
+}
+
+.compression-files strong, .compression-result-row h3 {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.compression-file-icon { color: var(--primary); }
+.compression-files p { color: var(--muted-foreground); font-size: 0.82rem; }
+
+.compression-options {
+  display: grid;
+  min-width: 0;
+}
+
+.compression-options legend {
+  margin-bottom: 12px;
+  color: var(--foreground);
+  font-size: 1.14rem;
+  font-weight: 600;
+}
+
+.compression-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.compression-option + .compression-option { border-top: 0; }
+
+.compression-option[data-selected="true"] {
+  box-shadow: inset 3px 0 var(--primary);
+  background: var(--accent);
+}
+
+.compression-option:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.compression-option input { margin-top: 5px; accent-color: var(--primary); }
+.compression-options:disabled .compression-option { opacity: 0.7; cursor: default; }
+.compression-option strong { display: block; font-weight: 600; }
+.compression-option strong + span { display: block; color: var(--muted-foreground); font-size: 0.8125rem; }
+
+.compression-run {
+  width: 100%;
   margin-top: 14px;
+}
+
+.compression-outcomes > li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--soft-border);
+}
+
+.compression-result-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.compression-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .compression-sizes {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 30px;
-  margin-block: 14px;
+  margin-top: 8px;
 }
 
 .compression-sizes dt {
@@ -744,10 +839,11 @@ a:focus-visible {
 }
 
 .compression-sizes dd {
-  margin-top: 4px;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
+
+.compression-sizes > div:last-child dd { color: var(--primary); }
 
 .compression-progress {
   display: block;
@@ -758,6 +854,7 @@ a:focus-visible {
 
 .compression-preview-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 650px;
 }
 
 .tool-file {
@@ -1181,6 +1278,10 @@ a:focus-visible {
   }
 
   .workspace-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .compression-columns, .compression-result-row {
     grid-template-columns: minmax(0, 1fr);
   }
 

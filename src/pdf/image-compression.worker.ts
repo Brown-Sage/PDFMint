@@ -1,22 +1,22 @@
 import { PDFArray, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef } from "pdf-lib";
 
-export interface TargetRequest {
+const profiles = {
+  extreme: { side: 1000, quality: 0.50 },
+  recommended: { side: 1800, quality: 0.76 },
+  less: { side: 3000, quality: 0.90 },
+} as const;
+
+export type CompressionLevel = keyof typeof profiles;
+
+export interface ImageCompressionRequest {
   source: Blob;
-  targetBytes: number;
+  level: CompressionLevel;
 }
 
-export type TargetMessage =
-  | { kind: "progress"; attempt: number; total: number }
+export type ImageCompressionMessage =
+  | { kind: "progress"; image: number; total: number }
   | { kind: "result"; bytes: ArrayBuffer | null }
   | { kind: "error" };
-
-const profiles = [
-  { side: 2600, quality: 0.84 },
-  { side: 1800, quality: 0.72 },
-  { side: 1300, quality: 0.59 },
-  { side: 900, quality: 0.45 },
-  { side: 600, quality: 0.32 },
-];
 
 const excludedKeys = [
   "Mask", "SMask", "SMaskInData", "ImageMask", "Decode", "DecodeParms",
@@ -100,7 +100,7 @@ async function pixels(source: SourceImage) {
   return new ImageData(rgba, w, h);
 }
 
-async function encode(source: SourceImage, profile: typeof profiles[number]) {
+async function encode(source: SourceImage, profile: (typeof profiles)[CompressionLevel]) {
   const { stream, w, h, jpeg } = source;
   const scale = Math.min(1, profile.side / Math.max(w, h));
   const width = Math.max(1, Math.round(w * scale));
@@ -130,44 +130,38 @@ async function encode(source: SourceImage, profile: typeof profiles[number]) {
 
 const worker = self as DedicatedWorkerGlobalScope;
 
-async function findSmallerPdf(source: Blob, targetBytes: number) {
+async function shrinkImages({ source, level }: ImageCompressionRequest) {
   if (typeof OffscreenCanvas === "undefined" || typeof createImageBitmap !== "function") {
     throw new Error("Image encoding is unavailable in this browser.");
   }
   const document = await PDFDocument.load(await source.arrayBuffer(), { updateMetadata: false, throwOnInvalidObject: true });
   const images = imageSources(document);
-  if (images.length === 0) return null;
-  let best: Uint8Array | null = null;
-
-  for (const [index, profile] of profiles.entries()) {
-    worker.postMessage({ kind: "progress", attempt: index + 1, total: profiles.length } satisfies TargetMessage);
-    let changed = false;
-    for (const image of images) {
-      let replacement: PDFRawStream | null = null;
-      try {
-        replacement = await encode(image, profile);
-      } catch {
-        // Leave images the browser cannot decode unchanged.
+  let changed = false;
+  for (const [index, image] of images.entries()) {
+    worker.postMessage({ kind: "progress", image: index + 1, total: images.length } satisfies ImageCompressionMessage);
+    try {
+      const replacement = await encode(image, profiles[level]);
+      if (replacement) {
+        document.context.assign(image.ref, replacement);
+        changed = true;
       }
-      document.context.assign(image.ref, replacement ?? image.stream);
-      changed ||= replacement !== null;
+    } catch {
+      // Leave images the browser cannot decode unchanged.
     }
-    if (!changed) continue;
-    const candidate = await document.save({ updateFieldAppearances: false });
-    if (candidate.length < (best?.length ?? source.size)) best = candidate;
-    if (best && best.length <= targetBytes) break;
   }
-  return best;
+  if (!changed) return null;
+  const candidate = await document.save({ updateFieldAppearances: false });
+  return candidate.length < source.size ? candidate : null;
 }
 
-worker.onmessage = async ({ data }: MessageEvent<TargetRequest>) => {
+worker.onmessage = async ({ data }: MessageEvent<ImageCompressionRequest>) => {
   try {
-    const result = await findSmallerPdf(data.source, data.targetBytes);
+    const result = await shrinkImages(data);
     const bytes = result ? Uint8Array.from(result).buffer : null;
-    const message: TargetMessage = { kind: "result", bytes };
+    const message: ImageCompressionMessage = { kind: "result", bytes };
     if (bytes) worker.postMessage(message, [bytes]);
     else worker.postMessage(message);
   } catch {
-    worker.postMessage({ kind: "error" } satisfies TargetMessage);
+    worker.postMessage({ kind: "error" } satisfies ImageCompressionMessage);
   }
 };

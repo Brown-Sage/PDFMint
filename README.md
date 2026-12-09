@@ -20,7 +20,7 @@ A browser-based PDF workspace. Documents are processed on your device.
 | **Remove metadata** | Inspect document properties and export a copy without the document info and XMP metadata. |
 | **Protect PDF** | Encrypt a PDF with a password using AES-256. The qpdf engine runs in a browser worker. |
 | **Unlock PDF** | Download a decrypted copy by supplying the existing PDF password. |
-<!-- Compress PDF is temporarily disabled. Its code and tests are retained. -->
+| **Compress PDF** | Choose Extreme, Recommended, or Less compression for one or more PDFs. The tool optimizes document structure and supported embedded images without rasterizing text. Compare sizes and pages, download individual results, or save a batch as a ZIP. |
 
 ## Run locally
 

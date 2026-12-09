@@ -15,14 +15,13 @@ export const tools = {
   "page-numbers": { title: "Add page numbers", description: "Number all pages or just the ranges you choose.", single: true },
   protect: { title: "Protect PDF", description: "Require a password to open a PDF.", single: true },
   unlock: { title: "Unlock PDF", description: "Remove a PDF’s password when you know it.", single: true },
-  compress: { title: "Compress PDF", description: "Optimize losslessly or try to meet a target file size.", single: true },
+  compress: { title: "Compress PDF", description: "Make one or more PDFs smaller at your chosen quality level.", single: false },
 } as const;
 
 export type Tool = keyof typeof tools;
 
-// Keep the compression metadata for its implementation while the tool is parked.
 export const toolGroups = [
-  { title: "Pages", ids: ["organize", "merge", "split", "extract", "crop", "bookmarks"] },
+  { title: "Pages", ids: ["organize", "merge", "split", "extract", "crop", "bookmarks", "compress"] },
   { title: "Convert", ids: ["images-to-pdf", "pdf-to-images", "pdf-to-text"] },
   { title: "Edit", ids: ["watermark", "page-numbers", "fill-and-sign", "annotate"] },
   { title: "Security", ids: ["protect", "unlock", "metadata"] },

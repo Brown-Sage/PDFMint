@@ -1,7 +1,7 @@
-import { Bookmark, ChevronRight, Combine, Crop, FileImage, FileStack, Files, FileText, Hash, Images, ListFilter, Lock, LockOpen, MessageSquare, PenTool, Scissors, ShieldCheck, Stamp, Text } from "lucide-react";
+import { Bookmark, ChevronRight, Combine, Crop, FileImage, FileStack, Files, FileText, Hash, Images, ListFilter, Lock, LockOpen, MessageSquare, Minimize2, PenTool, Scissors, ShieldCheck, Stamp, Text } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
-// import { CompressTool } from "../features/compress/CompressTool";
+import { CompressTool } from "../features/compress/CompressTool";
 import { PdfDropZone } from "../features/workspace/PdfDropZone";
 import { ImagesToPdfTool } from "../features/images/ImagesToPdfTool";
 import { PasswordTool } from "../features/password/PasswordTool";
@@ -15,7 +15,7 @@ const icons = {
   organize: FileStack, merge: Combine, split: Scissors, extract: FileText, "images-to-pdf": FileImage, "pdf-to-images": Images,
   watermark: Stamp, "page-numbers": Hash, protect: Lock, unlock: LockOpen,
   "pdf-to-text": Text, crop: Crop, "fill-and-sign": PenTool, annotate: MessageSquare, bookmarks: Bookmark, metadata: ListFilter,
-  // compress: Minimize2,
+  compress: Minimize2,
 };
 
 export function App() {
@@ -41,7 +41,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!handoff || handoff.tool !== tool || tool === "protect" || tool === "unlock"
+    if (!handoff || handoff.tool !== tool || tool === "protect" || tool === "unlock" || tool === "compress"
       || editor.job !== null || editor.engine !== "ready") return;
     setHandoff(null);
     void editor.addFiles([handoff.file], true);
@@ -173,8 +173,8 @@ export function App() {
         <ImagesToPdfTool onHandoff={sendTo} />
       ) : tool === "protect" || tool === "unlock" ? (
         <PasswordTool key={tool} tool={tool} onHandoff={sendTo} initialFile={handoff?.tool === tool ? handoff.file : undefined} />
-      // ) : tool === "compress" ? (
-      //   <CompressTool />
+      ) : tool === "compress" ? (
+        <CompressTool onHandoff={sendTo} initialFile={handoff?.tool === tool ? handoff.file : undefined} />
       ) : (
         <ToolWorkspace key={tool} editor={editor} tool={tool} importStatus={importStatus} onChoose={chooseFiles} />
       )}

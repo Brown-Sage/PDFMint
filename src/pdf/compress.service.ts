@@ -1,32 +1,27 @@
 import type { Qpdf } from "@mssio/qpdf-wasm";
-import { compressRenderedPages, type RasterProgress } from "./raster-compression.service";
-import type { TargetMessage, TargetRequest } from "./target-compression.worker";
+import type { CompressionLevel, ImageCompressionMessage, ImageCompressionRequest } from "./image-compression.worker";
 
 export interface CompressionResult {
-  size: number;
   optimized: Blob | null;
   reducedImageQuality?: boolean;
   imageCompressionFailed?: boolean;
-  rasterized?: boolean;
-  rasterCompressionFailed?: boolean;
 }
 
 export type CompressionProgress =
   | { kind: "lossless"; percent: number }
-  | { kind: "images"; attempt: number; total: number }
-  | RasterProgress;
+  | { kind: "images"; image: number; total: number };
 
-export interface CompressionOptions {
-  targetBytes?: number;
-  aggressive?: boolean;
+export class ProtectedCompressionError extends Error {
+  constructor() {
+    super("Unlock this PDF before compressing it.");
+  }
 }
 
 async function optimizeLosslessly(
   file: File,
   signal: AbortSignal,
   onProgress: (progress: CompressionProgress) => void,
-  targetBytes: number | undefined,
-): Promise<CompressionResult> {
+): Promise<Blob | null> {
   const { createQpdf, QpdfError } = await import("@mssio/qpdf-wasm");
   signal.throwIfAborted();
 
@@ -44,12 +39,10 @@ async function optimizeLosslessly(
 
     const info = await qpdf.info(file);
     signal.throwIfAborted();
-    if (info.encrypted) throw new Error("Unlock this PDF before compressing it.");
+    if (info.encrypted) throw new ProtectedCompressionError();
     if (info.pageCount === 0 || info.warnings.length > 0) {
       throw new Error("This PDF is empty or needs repair. Try a fresh copy.");
     }
-    if (targetBytes !== undefined && file.size <= targetBytes) return { size: file.size, optimized: null };
-
     const { output, warnings } = await qpdf.compress(file, {
       level: 6,
       onProgress: (percent) => onProgress({ kind: "lossless", percent }),
@@ -57,14 +50,11 @@ async function optimizeLosslessly(
     signal.throwIfAborted();
     if (warnings.length > 0) throw new Error("The PDF could not be compressed without repairs. Try a fresh copy.");
 
-    return {
-      size: output.byteLength,
-      optimized: output.byteLength < file.size ? new Blob([output], { type: "application/pdf" }) : null,
-    };
+    return output.byteLength < file.size ? new Blob([output], { type: "application/pdf" }) : null;
   } catch (error) {
     signal.throwIfAborted();
     if (error instanceof QpdfError) {
-      if (error.code === "INVALID_PASSWORD") throw new Error("Unlock this PDF before compressing it.");
+      if (error.code === "INVALID_PASSWORD") throw new ProtectedCompressionError();
       throw new Error("Could not compress this PDF. Check that it opens or try a smaller file.");
     }
     throw error;
@@ -75,13 +65,16 @@ async function optimizeLosslessly(
 }
 
 function reduceImages(
-  request: TargetRequest,
+  request: ImageCompressionRequest,
   signal: AbortSignal,
   onProgress: (progress: CompressionProgress) => void,
 ) {
   signal.throwIfAborted();
   return new Promise<ArrayBuffer | null>((resolve, reject) => {
-    const worker = new Worker(new URL("./target-compression.worker.ts", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./image-compression.worker.ts", import.meta.url), {
+      type: "module",
+      name: "PDF image compression",
+    });
 
     function close() {
       signal.removeEventListener("abort", abort);
@@ -98,7 +91,7 @@ function reduceImages(
       reject(signal.reason);
     }
 
-    worker.onmessage = ({ data }: MessageEvent<TargetMessage>) => {
+    worker.onmessage = ({ data }: MessageEvent<ImageCompressionMessage>) => {
       switch (data.kind) {
         case "progress":
           onProgress({ ...data, kind: "images" });
@@ -127,41 +120,16 @@ export async function compressPdf(
   file: File,
   signal: AbortSignal,
   onProgress: (progress: CompressionProgress) => void,
-  { targetBytes, aggressive }: CompressionOptions = {},
+  level: CompressionLevel,
 ): Promise<CompressionResult> {
-  const lossless = await optimizeLosslessly(file, signal, onProgress, targetBytes);
-  const source = lossless.optimized ?? file;
-  if (targetBytes === undefined || source.size <= targetBytes) return lossless;
-
-  let best = lossless;
+  const lossless = await optimizeLosslessly(file, signal, onProgress);
   try {
-    const bytes = await reduceImages({ source, targetBytes }, signal, onProgress);
+    const bytes = await reduceImages({ source: lossless ?? file, level }, signal, onProgress);
     signal.throwIfAborted();
-    if (bytes) {
-      best = {
-        size: bytes.byteLength,
-        optimized: new Blob([bytes], { type: "application/pdf" }),
-        reducedImageQuality: true,
-      };
-    }
+    if (bytes) return { optimized: new Blob([bytes], { type: "application/pdf" }), reducedImageQuality: true };
+    return { optimized: lossless };
   } catch {
     signal.throwIfAborted();
-    best = { ...lossless, imageCompressionFailed: true };
-  }
-
-  const bestSize = best.optimized?.size ?? file.size;
-  if (!aggressive || bestSize <= targetBytes) return best;
-
-  try {
-    const bytes = await compressRenderedPages(file, targetBytes, bestSize, signal, onProgress);
-    signal.throwIfAborted();
-    return bytes ? {
-      size: bytes.byteLength,
-      optimized: new Blob([bytes], { type: "application/pdf" }),
-      rasterized: true,
-    } : best;
-  } catch {
-    signal.throwIfAborted();
-    return { ...best, rasterCompressionFailed: true };
+    return { optimized: lossless, imageCompressionFailed: true };
   }
 }

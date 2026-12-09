@@ -1,6 +1,6 @@
 import type { ExportRequest } from "./export.service";
 import type { ExportJob, ExportResult, PdfInspection } from "./export.worker";
-import type { ImagePdfRequest, RasterPage } from "./images-to-pdf.service";
+import type { ImagePdfRequest } from "./images-to-pdf.service";
 import type { StampRequest } from "./stamp.service";
 import type { PdfEdit } from "./pdf-edit.service";
 
@@ -62,10 +62,6 @@ export async function inspectForm(file: File) {
   const result = await runJob({ kind: "inspect-form", file });
   if (result instanceof ArrayBuffer || result.kind !== "form") throw new Error("Could not read form fields.");
   return result.form;
-}
-
-export function exportRasterPages(pages: RasterPage[], signal: AbortSignal) {
-  return runExport({ kind: "raster-pages", pages }, signal);
 }
 
 async function runExport(request: ExportJob, signal?: AbortSignal) {

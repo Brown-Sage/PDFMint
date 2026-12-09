@@ -1,5 +1,5 @@
 import { exportDocuments, type ExportRequest } from "./export.service";
-import { imagesToPdf, rasterPagesToPdf, type ImagePdfRequest, type RasterPage } from "./images-to-pdf.service";
+import { imagesToPdf, type ImagePdfRequest } from "./images-to-pdf.service";
 import { stampPdf, type StampRequest } from "./stamp.service";
 import { editPdf, type PdfEdit } from "./pdf-edit.service";
 import { readBookmarks, type Bookmark } from "./pdf-bookmarks";
@@ -8,7 +8,6 @@ import { readForm, type FormDetails } from "./pdf-forms";
 type WriteJob =
   | ({ kind: "pages" } & ExportRequest)
   | ({ kind: "images" } & ImagePdfRequest)
-  | { kind: "raster-pages"; pages: RasterPage[] }
   | { kind: "edit"; file: File; edit: PdfEdit }
   | ({ kind: "stamp" } & StampRequest);
 
@@ -20,7 +19,6 @@ function generate(job: WriteJob) {
     case "pages": return exportDocuments(job);
     case "images": return imagesToPdf(job);
     case "stamp": return stampPdf(job);
-    case "raster-pages": return rasterPagesToPdf(job.pages);
     case "edit": return editPdf(job.file, job.edit);
   }
 }
