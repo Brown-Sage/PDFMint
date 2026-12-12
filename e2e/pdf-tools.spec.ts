@@ -429,6 +429,70 @@ test("organizes PDFs offline, then exports the edited order and rotation after u
   expect(await dimensions(bytes)).toEqual([[200, 300, 0], [230, 330, 0], [240, 160, 0], [220, 320, 180]]);
 });
 
+test("homepage uploads and drops replace the previous organizer session", async ({ page }) => {
+  await openTool(page, "", "Choose PDFs");
+  const input = page.getByLabel("Select PDF files");
+  const home = page.getByRole("link", { name: "All tools", exact: true });
+  const sources = page.getByRole("complementary", { name: "Source files" });
+
+  await input.setInputFiles(report);
+  await page.getByRole("checkbox", { name: "Select page 1 of Report.pdf" }).check();
+  await page.getByRole("button", { name: "Rotate 90°" }).click();
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+
+  await home.click();
+  await expect(page.getByRole("button", { name: "Choose PDFs", exact: true })).toBeEnabled();
+  await input.setInputFiles(appendix);
+  await expect(sources.getByRole("listitem")).toHaveCount(1);
+  await expect(sources.getByText("Appendix.pdf", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+
+  await home.click();
+  const drop = await page.evaluateHandle(({ name, mimeType, bytes }) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([Uint8Array.from(bytes)], name, { type: mimeType }));
+    dataTransfer.items.add(new File(["not a PDF"], "Broken.pdf", { type: mimeType }));
+    return dataTransfer;
+  }, { name: report.name, mimeType: report.mimeType, bytes: [...report.buffer] });
+  await page.locator(".home .drop-zone").dispatchEvent("drop", { dataTransfer: drop });
+  await expect(page.getByRole("alert")).toContainText("Broken.pdf");
+  await expect(sources.getByRole("listitem")).toHaveCount(1);
+  await expect(sources.getByText("Report.pdf", { exact: true })).toBeVisible();
+  const { bytes } = await downloadFile(page, "Download PDF · 3 pages");
+  expect(await dimensions(bytes)).toEqual(await dimensions(report.buffer));
+});
+
+test("failed fresh imports do not expose old files, and Start over clears an additive workspace", async ({ page }) => {
+  await openTool(page, "organize", "Choose PDFs");
+  const input = page.getByLabel("Select PDF files");
+  const broken = { name: "Broken.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a PDF") };
+  await input.setInputFiles(report);
+  await expect(page.getByRole("button", { name: "Download PDF · 3 pages" })).toBeEnabled();
+
+  await page.getByRole("link", { name: "All tools", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Choose PDFs", exact: true })).toBeEnabled();
+  await input.setInputFiles(broken);
+  await expect(page.getByRole("alert")).toContainText("Broken.pdf");
+  await expect(page.getByRole("button", { name: /^Download PDF/ })).toHaveCount(0);
+
+  await input.setInputFiles(report);
+  await page.getByRole("checkbox", { name: "Select page 1 of Report.pdf" }).check();
+  await page.getByRole("button", { name: "Rotate 90°" }).click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add PDFs", exact: true }).click();
+  await (await chooser).setFiles([appendix, broken]);
+  await expect(page.getByRole("alert")).toContainText("Broken.pdf");
+  await expect(page.getByRole("button", { name: "Download PDF · 4 pages" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(page.getByRole("button", { name: "Choose PDFs", exact: true })).toBeEnabled();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await input.setInputFiles(appendix);
+  await expect(page.getByRole("button", { name: "Download PDF · 1 page" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+});
+
 test("merges complete files in the chosen source order", async ({ page }) => {
   await openTool(page, "merge", "Choose PDFs");
   await page.getByLabel("Select PDF files").setInputFiles([report, appendix, {

@@ -331,6 +331,59 @@ a:focus-visible {
   margin-top: 10px;
 }
 
+.tool-search {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.tool-search-control {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.tool-search-control input {
+  height: 44px;
+  padding-inline: 42px;
+  background: var(--card);
+  font-size: 1rem;
+}
+
+.tool-search-control input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.tool-search-icon, .tool-search-clear {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted-foreground);
+}
+
+.tool-search-icon {
+  left: 14px;
+  pointer-events: none;
+}
+
+.tool-search-clear {
+  right: 6px;
+}
+
+.tool-search-count {
+  min-width: 8ch;
+  text-align: right;
+}
+
+.tool-search-empty {
+  padding: 32px 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+  background: var(--card);
+}
+
 .tool-group + .tool-group {
   margin-top: 24px;
 }
@@ -349,7 +402,7 @@ a:focus-visible {
   background: var(--border);
 }
 
-.tool-group-heading span {
+.tool-group-heading span, .tool-search-count {
   color: var(--muted-foreground);
   font: 0.75rem ui-monospace, monospace;
 }

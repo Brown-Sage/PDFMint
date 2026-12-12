@@ -1,4 +1,4 @@
-import { ChevronRight, Files, ShieldCheck } from "lucide-react";
+import { Files, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { CompressTool } from "../features/compress/CompressTool";
@@ -8,8 +8,8 @@ import { PasswordTool } from "../features/password/PasswordTool";
 import { ToolWorkspace } from "../features/workspace/ToolWorkspace";
 import { usePdfWorkspace } from "../features/workspace/usePdfWorkspace";
 import { ThemeToggle } from "./ThemeToggle";
-import { ToolIcon } from "./ToolIcon";
-import { availableTools, currentTool, toolGroups, tools, type Tool } from "./tools";
+import { ToolDirectory } from "./ToolDirectory";
+import { currentTool, tools, type Tool } from "./tools";
 
 export function App() {
   const [tool, setTool] = useState(currentTool);
@@ -37,16 +37,18 @@ export function App() {
     if (!handoff || handoff.tool !== tool || tool === "protect" || tool === "unlock" || tool === "compress"
       || editor.job !== null || editor.engine !== "ready") return;
     setHandoff(null);
-    void editor.addFiles([handoff.file], true);
+    void editor.addFiles([handoff.file], "replace");
   }, [handoff, tool, editor]);
 
   function startImport(files: File[]) {
     if (files.length === 0) return;
-    if (!tool) {
+    if (tool) {
+      void editor.addFiles(files);
+    } else {
       window.location.hash = "organize";
       setTool("organize");
+      void editor.addFiles(files, "replace");
     }
-    void editor.addFiles(files);
   }
 
   function chooseFiles() {
@@ -118,44 +120,12 @@ export function App() {
                       onDrop={startImport}
                     />
                   </div>
-                  <p className="home-panel-note">Files open in <strong>Organize PDF</strong>.</p>
+                  <p className="home-panel-note">Starts fresh in <strong>Organize PDF</strong>.</p>
                 </Card>
               </section>
             </div>
 
-            <nav aria-labelledby="tools-title">
-              <div className="directory">
-                <div className="sr-only">
-                  <h2 id="tools-title">Tool directory</h2>
-                  <span>{availableTools.length} tools</span>
-                </div>
-                {toolGroups.map(({ title: group, ids }) => (
-                  <section className="tool-group" aria-label={group} key={group}>
-                    <div className="tool-group-heading">
-                      <h3>{group}</h3>
-                      <span>{ids.length} tools</span>
-                    </div>
-                    <ul>
-                      {ids.map((id) => {
-                        const { title, description } = tools[id];
-                        return (
-                          <li key={id}>
-                            <a className="tool-link" href={`#${id}`}>
-                              <ToolIcon tool={id} />
-                              <span className="tool-copy">
-                                <strong>{title}</strong>
-                                <span>{description}</span>
-                              </span>
-                              <ChevronRight className="tool-arrow" size={15} aria-hidden="true" />
-                            </a>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-                ))}
-              </div>
-            </nav>
+            <ToolDirectory />
           </div>
           <footer className="home-footer">
             <span>PDF Workbench</span>

@@ -33,7 +33,9 @@ npm ci --include=dev
 npm run dev
 ```
 
-Drop files on the home screen to open the organizer, or choose a specific tool.
+Use **Search tools** to filter by name, action, or category. For example, search for `rotate`, `JPG`, or `security`. Press Escape to clear the search.
+
+Choose or drop files on the home screen to start a new session in **Organize PDF**. Use **Add PDFs** inside the workspace to keep the current files and add more. **Start over** clears the open files and their unsaved edits without changing the original PDFs.
 
 For tools that produce a single PDF, select a destination in **Continue in…** to open the result in another tool without downloading it first.
 

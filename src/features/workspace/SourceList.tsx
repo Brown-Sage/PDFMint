@@ -12,7 +12,7 @@ interface SourceListProps {
 }
 
 export function SourceList({ editor, reorder, single, onChoose }: SourceListProps) {
-  const { sources, engine, job, moveSource, removeSource } = editor;
+  const { sources, engine, job, moveSource, removeSource, startOver } = editor;
   const disabled = job !== null;
   const canDrag = reorder && sources.length > 1 && !disabled;
 
@@ -80,6 +80,9 @@ export function SourceList({ editor, reorder, single, onChoose }: SourceListProp
         {single ? "Add a PDF" : "Add PDFs"}
       </Button>
       {reorder && sources.length === 1 && <p className="panel-note">Add one more PDF to merge.</p>}
+      <Button variant="ghost" className="mt-2 w-full" type="button" disabled={disabled} onClick={startOver}>
+        Start over
+      </Button>
     </aside>
   );
 }

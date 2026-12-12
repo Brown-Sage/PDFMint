@@ -25,12 +25,10 @@ function samePlan(left: PlannedPage[], right: PlannedPage[]) {
   return left.length === right.length && left.every((page, index) => page === right[index]);
 }
 
+const emptyWorkspace: WorkspaceData = { sources: [], pages: [], history: [] };
+
 export function usePdfWorkspace(onHandoff: PdfHandoff) {
-  const [{ sources, pages, history }, setData] = useState<WorkspaceData>({
-    sources: [],
-    pages: [],
-    history: [],
-  });
+  const [{ sources, pages, history }, setData] = useState(emptyWorkspace);
   const [engine, setEngine] = useState<"starting" | "ready" | "failed">("starting");
   const [job, setJob] = useState<"importing" | "exporting" | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -54,14 +52,30 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
     };
   }, []);
 
-  async function addFiles(files: File[], replace = false) {
+  function clearDocuments() {
+    setData(emptyWorkspace);
+    for (const { pdf } of sources) void pdf.loadingTask.destroy().catch(() => undefined);
+  }
+
+  function clearFeedback() {
+    setErrors([]);
+    setLockedFile(undefined);
+    setNotice("");
+  }
+
+  function startOver() {
+    if (busy.current) return;
+    clearDocuments();
+    clearFeedback();
+  }
+
+  async function addFiles(files: File[], mode: "append" | "replace" = "append") {
     if (busy.current || engine !== "ready" || files.length === 0) return;
 
     busy.current = true;
     setJob("importing");
-    setErrors([]);
-    setLockedFile(undefined);
-    setNotice("");
+    clearFeedback();
+    if (mode === "replace") clearDocuments();
 
     const imported: PreviewSource[] = [];
     const failures: string[] = [];
@@ -88,21 +102,14 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
 
       if (imported.length > 0) {
         const addedPages = createPagePlan(imported);
-        if (replace) {
-          setData({ sources: imported, pages: addedPages, history: [] });
-          for (const source of sources) void source.pdf.loadingTask.destroy().catch(() => undefined);
-        } else {
-          setData((current) => ({
-            sources: [...current.sources, ...imported],
-            pages: [...current.pages, ...addedPages],
-            history: current.history.map((previous) => [...previous, ...addedPages]),
-          }));
-        }
-      }
-      setErrors(failures);
-      if (imported.length > 0) {
+        setData((current) => ({
+          sources: [...current.sources, ...imported],
+          pages: [...current.pages, ...addedPages],
+          history: current.history.map((previous) => [...previous, ...addedPages]),
+        }));
         setNotice(`${imported.length} PDF${imported.length === 1 ? "" : "s"} added.`);
       }
+      setErrors(failures);
     } finally {
       busy.current = false;
       setJob(null);
@@ -171,9 +178,7 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
     if (busy.current) return;
     busy.current = true;
     setJob("exporting");
-    setErrors([]);
-    setLockedFile(undefined);
-    setNotice("");
+    clearFeedback();
 
     try {
       const output = await generate();
@@ -194,7 +199,7 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
   return {
     sources, pages, engine, job, errors, notice, lockedFile,
     canUndo: history.length > 0,
-    addFiles, removeSource, moveSource, editPages, undo, download, downloadGenerated,
+    addFiles, removeSource, moveSource, editPages, undo, download, downloadGenerated, startOver,
     unlock: (file: File) => onHandoff("unlock", file),
   };
 }
