@@ -16,7 +16,10 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         codeSplitting: {
-          groups: [{ name: "pdfjs", test: /[\\/]pdfjs-dist[\\/]build[\\/]pdf\.mjs$/ }],
+          groups: [
+            { name: "pdfjs", test: /[\\/]pdfjs-dist[\\/]build[\\/]pdf\.mjs$/ },
+            { name: "pdf-lib", test: /[\\/]node_modules[\\/]pdf-lib[\\/]/ },
+          ],
         },
       },
     },

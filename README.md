@@ -19,6 +19,7 @@ A browser-based PDF workspace. Documents are processed on your device.
 | **Annotate PDF** | Add highlights, notes, and freehand ink as PDF annotations. |
 | **Edit bookmarks** | Add, rename, retarget, nest, and remove bookmarks in the PDF outline. |
 | **Remove metadata** | Inspect document properties and export a copy without the document info and XMP metadata. |
+| **Redact PDF** | Mark areas manually or review local suggestions for email addresses, phone numbers, card numbers, Aadhaar, and PAN. Suggestions use English OCR on pages without selectable text and can miss sensitive content. Check every page before sharing. |
 | **Protect PDF** | Encrypt a PDF with a password using AES-256. The qpdf engine runs in a browser worker. |
 | **Unlock PDF** | Download a decrypted copy by supplying the existing PDF password. |
 | **Compress PDF** | Choose Extreme, Recommended, or Less compression for one or more PDFs. The tool optimizes document structure and supported embedded images without rasterizing text. Compare sizes and pages, download individual results, or save a batch as a ZIP. |
@@ -35,6 +36,8 @@ npm run dev
 Drop files on the home screen to open the organizer, or choose a specific tool.
 
 For tools that produce a single PDF, select a destination in **Continue in…** to open the result in another tool without downloading it first.
+
+Redaction builds a new PDF from masked page images, rather than covering the source with removable shapes. Every page in the redacted copy is image-only, so it has no selectable text, interactive features, attachments, or original file metadata. Unmarked content that is visible on the page is retained. The original PDF is unchanged.
 
 To try the production build locally:
 

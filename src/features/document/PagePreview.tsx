@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import type { PDFDocumentProxy, PDFPageProxy, PageViewport, RenderTask } from "pdfjs-dist";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -27,11 +27,24 @@ export function PagePicker({ page, count, disabled, onPage }: {
   );
 }
 
-export function PagePreview({ pdf, page, children }: { pdf: PDFDocumentProxy; page: number; children?: ReactNode }) {
-  return <PreviewFrame key={page} pdf={pdf} page={page}>{children}</PreviewFrame>;
+interface PagePreviewProps {
+  pdf: PDFDocumentProxy;
+  page: number;
+  children?: ReactNode;
+  viewportFor?: (page: PDFPageProxy) => PageViewport;
+  onReady?: (page: number) => void;
 }
 
-function PreviewFrame({ pdf, page, children }: { pdf: PDFDocumentProxy; page: number; children?: ReactNode }) {
+function previewViewport(source: PDFPageProxy) {
+  const size = source.getViewport({ scale: 1 });
+  return source.getViewport({ scale: Math.min(1200 / Math.max(size.width, size.height), 3) });
+}
+
+export function PagePreview(props: PagePreviewProps) {
+  return <PreviewFrame key={props.page} {...props} />;
+}
+
+function PreviewFrame({ pdf, page, children, viewportFor = previewViewport, onReady }: PagePreviewProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [ratio, setRatio] = useState(0.78);
@@ -41,20 +54,22 @@ function PreviewFrame({ pdf, page, children }: { pdf: PDFDocumentProxy; page: nu
     const target = canvas.current!;
     void pdf.getPage(page + 1).then((source) => {
       if (!active) return;
-      const size = source.getViewport({ scale: 1 });
-      const viewport = source.getViewport({ scale: Math.min(1200 / Math.max(size.width, size.height), 3) });
+      const viewport = viewportFor(source);
       setRatio(viewport.width / viewport.height);
       target.width = Math.max(1, Math.ceil(viewport.width));
       target.height = Math.max(1, Math.ceil(viewport.height));
       task = source.render({ canvas: target, viewport });
       return task.promise;
     }).then(() => {
-      if (active) setStatus("ready");
+      if (active) {
+        setStatus("ready");
+        onReady?.(page);
+      }
     }).catch(() => {
       if (active) setStatus("error");
     });
     return () => { active = false; task?.cancel(); };
-  }, [pdf, page]);
+  }, [pdf, page, viewportFor, onReady]);
 
   return (
     <figure className="document-preview">

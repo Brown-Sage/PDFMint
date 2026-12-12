@@ -1172,7 +1172,7 @@ a:focus-visible {
   cursor: default;
 }
 
-.crop-outline, .annotation-highlight, .annotation-note, .signature-overlay {
+.crop-outline, .annotation-highlight, .annotation-note, .signature-overlay, .redaction-mask {
   position: absolute;
   pointer-events: none;
 }
@@ -1273,6 +1273,95 @@ a:focus-visible {
 .signature-overlay {
   object-fit: contain;
   outline: 1px dashed #275794;
+}
+
+.redaction-mask {
+  background: #000;
+}
+
+.redaction-mask[data-pending="true"] {
+  border: 2px dashed #855410;
+  background: #ffca6740;
+}
+
+.redaction-mask[data-focused="true"] {
+  outline: 2px solid #1c5ab0;
+  outline-offset: 1px;
+}
+
+.redaction-tool h3 {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.redaction-scan-note {
+  flex: 1 1 260px;
+}
+
+.redaction-coordinates, .redaction-review, .redaction-export {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.redaction-coordinates summary {
+  width: fit-content;
+  color: var(--primary);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.redaction-coordinates form {
+  align-items: flex-end;
+}
+
+.redaction-coordinates label {
+  display: grid;
+}
+
+.redaction-coordinates input {
+  width: 5.25rem;
+}
+
+.redaction-coordinates .field-error {
+  margin-top: 8px;
+}
+
+.redaction-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.redaction-list li, .redaction-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.redaction-list li {
+  justify-content: space-between;
+  padding: 6px 8px;
+  border: 1px solid var(--soft-border);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+}
+
+.redaction-mark-link {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .redaction-page-preview > .document-toolbar button {
+    padding-inline: 8px;
+  }
+
+  .redaction-page-preview > .document-toolbar input {
+    width: 3rem;
+  }
 }
 
 .document-note-list, .bookmark-list, .metadata-list, .document-form-fields {

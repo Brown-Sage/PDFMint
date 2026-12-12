@@ -16,6 +16,7 @@ interface RenderImageOptions {
   intent?: "display" | "print";
   annotationMode?: Parameters<PDFPageProxy["render"]>[0]["annotationMode"];
   signal?: AbortSignal;
+  beforeEncode?: (canvas: HTMLCanvasElement) => void;
 }
 
 export async function renderPdfPageImage(page: PDFPageProxy, viewport: PageViewport, options: RenderImageOptions) {
@@ -41,6 +42,7 @@ export async function renderPdfPageImage(page: PDFPageProxy, viewport: PageViewp
       signal?.removeEventListener("abort", cancelRender);
     }
     signal?.throwIfAborted();
+    options.beforeEncode?.(canvas);
     const type = format === "png" ? "image/png" : "image/jpeg";
     return await new Promise<Blob>((resolve, reject) => {
       stopEncoding = () => reject(signal?.reason);

@@ -83,6 +83,51 @@ function ocrViewport(page: PDFPageProxy) {
   return viewport;
 }
 
+// One lazy, sequential recognition session per operation. Only searchable PDF
+// output needs build(); consumers of the word boxes can close after recognition.
+export class OcrSession {
+  private worker?: Worker;
+
+  constructor(private readonly signal: AbortSignal) {
+    signal.throwIfAborted();
+    signal.addEventListener("abort", this.close, { once: true });
+  }
+
+  close = () => {
+    this.signal.removeEventListener("abort", this.close);
+    this.worker?.terminate();
+    this.worker = undefined;
+  };
+
+  async recognize(page: PDFPageProxy, onStarting?: () => void, onRecognizing?: (fraction?: number) => void) {
+    this.signal.throwIfAborted();
+    if (!this.worker) {
+      onStarting?.();
+      const assetRoot = new URL(`${import.meta.env.BASE_URL}ocr/`, document.baseURI).href;
+      this.worker = new Worker(new URL("./ocr.worker.ts", import.meta.url), { type: "module", name: "PDF OCR" });
+      const reply = await request(this.worker, { kind: "start", assetRoot }, this.signal);
+      if (reply.kind !== "ready") throw new Error("The OCR engine could not start.");
+    }
+
+    this.signal.throwIfAborted();
+    onRecognizing?.();
+    const viewport = ocrViewport(page);
+    const image = await renderPdfPageImage(page, viewport, {
+      format: "png", annotationMode: AnnotationMode.DISABLE, signal: this.signal,
+    });
+    const reply = await request(this.worker, { kind: "recognize", image }, this.signal, onRecognizing);
+    if (reply.kind !== "words") throw new Error("The OCR engine returned an unexpected result.");
+    return { viewport, lines: reply.lines };
+  }
+
+  async build(file: File, pages: OcrPage[]) {
+    this.signal.throwIfAborted();
+    const reply = await request(this.worker!, { kind: "build", file, pages }, this.signal);
+    if (reply.kind !== "result") throw new Error("Could not build the searchable PDF.");
+    return reply;
+  }
+}
+
 export async function runOcr(
   pdf: PDFDocumentProxy, file: File, indices: number[], signal: AbortSignal, onProgress: (progress: OcrProgress) => void,
 ) {
@@ -90,11 +135,9 @@ export async function runOcr(
   const { info } = await pdf.getMetadata();
   if ("EncryptFilterName" in info && info.EncryptFilterName) throw new OcrEncryptedError();
 
-  let worker: Worker | undefined;
+  const session = new OcrSession(signal);
   let skipped = 0;
   const pages: OcrPage[] = [];
-  const stopWorker = () => worker?.terminate();
-  signal.addEventListener("abort", stopWorker, { once: true });
   try {
     for (const [position, index] of indices.entries()) {
       signal.throwIfAborted();
@@ -110,35 +153,22 @@ export async function runOcr(
           continue;
         }
 
-        if (!worker) {
-          onProgress({ stage: "starting" });
-          const assetRoot = new URL(`${import.meta.env.BASE_URL}ocr/`, document.baseURI).href;
-          worker = new Worker(new URL("./ocr.worker.ts", import.meta.url), { type: "module", name: "PDF OCR" });
-          const reply = await request(worker, { kind: "start", assetRoot }, signal);
-          if (reply.kind !== "ready") throw new Error("The OCR engine could not start.");
-        }
-
-        onProgress({ stage: "recognizing", ...status });
-        const viewport = ocrViewport(page);
-        const image = await renderPdfPageImage(page, viewport, { format: "png", annotationMode: AnnotationMode.DISABLE, signal });
-        const reply = await request(worker, { kind: "recognize", image }, signal, (fraction) =>
-          onProgress({ stage: "recognizing", ...status, fraction }));
-        if (reply.kind !== "words") throw new Error("The OCR engine returned an unexpected result.");
-        const words = mapOcrWords(viewport, reply.lines);
+        const { viewport, lines } = await session.recognize(page,
+          () => onProgress({ stage: "starting" }),
+          (fraction) => onProgress({ stage: "recognizing", ...status, fraction }));
+        const words = mapOcrWords(viewport, lines);
         if (words.length) pages.push({ index, words });
       } catch (error) {
         signal.throwIfAborted();
         throw new Error(`Page ${index + 1}: ${error instanceof Error ? error.message : "Could not read this page."}`);
       }
     }
-    if (!worker || pages.length === 0) return { added: 0, skipped, noText: indices.length - skipped, output: undefined };
+    if (pages.length === 0) return { added: 0, skipped, noText: indices.length - skipped, output: undefined };
 
     onProgress({ stage: "building" });
-    const reply = await request(worker, { kind: "build", file, pages }, signal);
-    if (reply.kind !== "result") throw new Error("Could not build the searchable PDF.");
+    const reply = await session.build(file, pages);
     return { added: reply.added, skipped, noText: indices.length - skipped - reply.added, output: reply.output };
   } finally {
-    signal.removeEventListener("abort", stopWorker);
-    stopWorker();
+    session.close();
   }
 }
