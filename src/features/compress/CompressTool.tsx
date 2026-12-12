@@ -72,13 +72,11 @@ export function CompressTool({ onHandoff, initialFile }: { onHandoff: PdfHandoff
         <ul>{fileErrors.map((error, index) => <li key={index}>{error}</li>)}</ul>
       </div>}
       {!hasFiles ? (
-        <div className="compression-layout">
-          <PdfDropZone disabled={false} onChoose={choose} onDrop={selectFiles} />
-        </div>
+        <PdfDropZone disabled={false} onChoose={choose} onDrop={selectFiles} />
       ) : showingResults ? (
         <CompressionResults outcomes={state.outcomes} onHandoff={onHandoff} onRetry={reset} onAdd={choose} heading={heading} />
       ) : (
-        <div className="compression-layout compression-columns">
+        <div className="compression-layout compression-settings">
           <section className="workspace-panel" aria-labelledby="compress-files">
             <div className="panel-title panel-heading">
               <h2 id="compress-files" ref={heading} tabIndex={-1}>Selected PDFs ({files.length})</h2>
@@ -116,26 +114,28 @@ export function CompressTool({ onHandoff, initialFile }: { onHandoff: PdfHandoff
                 </label>
               ))}
             </fieldset>
-            {running ? (
-              <>
-                <p className="panel-note" role="status">
-                  {files.length > 1 && `File ${state.index + 1} of ${files.length}: `}{progressLabel(state.progress)}
-                </p>
-                <progress className="compression-progress" max={100}
-                  value={state.progress?.kind === "lossless" ? state.progress.percent : undefined}
-                  aria-label="Compression progress" />
-                <Button type="button" variant="outline" onClick={cancel}>Cancel compression</Button>
-              </>
-            ) : (
-              <>
-                {state.status === "cancelled" && <p className="panel-note" role="status">Compression canceled. Your originals are unchanged.</p>}
-                <Button type="button" size="lg" className="compression-run" onClick={() => {
-                  setFileErrors([]);
-                  void run(files.map(({ file }) => file), level);
-                }}>{files.length === 1 ? "Compress PDF" : "Compress PDFs"}</Button>
-              </>
-            )}
-            <p className="panel-note">Files stay on your device. Rewriting a signed PDF can invalidate its signature.</p>
+            <div className="compression-actions">
+              {running ? (
+                <>
+                  <p className="panel-note" role="status">
+                    {files.length > 1 && `File ${state.index + 1} of ${files.length}: `}{progressLabel(state.progress)}
+                  </p>
+                  <progress className="tool-progress" max={100}
+                    value={state.progress?.kind === "lossless" ? state.progress.percent : undefined}
+                    aria-label="Compression progress" />
+                  <Button type="button" variant="outline" onClick={cancel}>Cancel compression</Button>
+                </>
+              ) : (
+                <>
+                  {state.status === "cancelled" && <p className="panel-note" role="status">Compression canceled. Your originals are unchanged.</p>}
+                  <Button type="button" size="lg" className="compression-run" onClick={() => {
+                    setFileErrors([]);
+                    void run(files.map(({ file }) => file), level);
+                  }}>{files.length === 1 ? "Compress PDF" : "Compress PDFs"}</Button>
+                </>
+              )}
+              <p className="panel-note">Files stay on your device. Rewriting a signed PDF can invalidate its signature.</p>
+            </div>
           </section>
         </div>
       )}

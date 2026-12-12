@@ -1,17 +1,19 @@
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { ToolIcon } from "../../app/ToolIcon";
 import { tools, type Tool } from "../../app/tools";
 
 export function ToolFrame({ tool, children }: { tool: Tool; children: ReactNode }) {
   const { title, description } = tools[tool];
   return (
-    <main className="shell workspace">
+    <main className="shell workspace" data-tool={tool}>
       <nav className="breadcrumbs" aria-label="Breadcrumb">
         <a href="#">PDF tools</a>
         <ChevronRight size={15} aria-hidden="true" />
         <span aria-current="page">{title}</span>
       </nav>
       <div className="workspace-heading">
+        <ToolIcon tool={tool} />
         <div>
           <h1>{title}</h1>
           <p>{description}</p>

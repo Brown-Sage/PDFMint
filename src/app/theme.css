@@ -53,7 +53,7 @@
   --destructive: #ad3044;
   --border: #d5cfc5;
   --ring: #ac3520;
-  --radius: 5px;
+  --radius: 8px;
 }
 
 :root.dark {

@@ -1,4 +1,4 @@
-import { Bookmark, ChevronRight, Combine, Crop, FileImage, FileStack, Files, FileText, Hash, Images, ListFilter, Lock, LockOpen, MessageSquare, Minimize2, PenTool, Scissors, ShieldCheck, Stamp, Text } from "lucide-react";
+import { ChevronRight, Files, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { CompressTool } from "../features/compress/CompressTool";
@@ -8,15 +8,8 @@ import { PasswordTool } from "../features/password/PasswordTool";
 import { ToolWorkspace } from "../features/workspace/ToolWorkspace";
 import { usePdfWorkspace } from "../features/workspace/usePdfWorkspace";
 import { ThemeToggle } from "./ThemeToggle";
-import { UploadIllustration } from "./UploadIllustration";
+import { ToolIcon } from "./ToolIcon";
 import { availableTools, currentTool, toolGroups, tools, type Tool } from "./tools";
-
-const icons = {
-  organize: FileStack, merge: Combine, split: Scissors, extract: FileText, "images-to-pdf": FileImage, "pdf-to-images": Images,
-  watermark: Stamp, "page-numbers": Hash, protect: Lock, unlock: LockOpen,
-  "pdf-to-text": Text, crop: Crop, "fill-and-sign": PenTool, annotate: MessageSquare, bookmarks: Bookmark, metadata: ListFilter,
-  compress: Minimize2,
-};
 
 export function App() {
   const [tool, setTool] = useState(currentTool);
@@ -96,8 +89,17 @@ export function App() {
       {!tool ? (
         <main className="shell home">
           <div className="page-heading">
-            <h1>PDF tools</h1>
-            <p>Organize pages, convert files, and protect PDFs right in your browser.</p>
+            <div>
+              <h1>PDF tools</h1>
+              <p>Organize pages, convert files, and protect PDFs right in your browser.</p>
+            </div>
+            <div className="privacy-note">
+              <ShieldCheck size={21} aria-hidden="true" />
+              <div>
+                <strong>Files stay on your device</strong>
+                <p>PDFs are processed in your browser and never uploaded.</p>
+              </div>
+            </div>
           </div>
 
           <div className="home-layout">
@@ -111,7 +113,6 @@ export function App() {
                   <div className="home-upload">
                     <PdfDropZone
                       disabled={editor.engine !== "ready" || editor.job !== null}
-                      illustration={<UploadIllustration />}
                       status={importStatus}
                       onChoose={chooseFiles}
                       onDrop={startImport}
@@ -120,18 +121,11 @@ export function App() {
                   <p className="home-panel-note">Files open in <strong>Organize PDF</strong>.</p>
                 </Card>
               </section>
-              <div className="privacy-note">
-                <ShieldCheck size={19} aria-hidden="true" />
-                <div>
-                  <strong>Files stay on your device</strong>
-                  <p>PDFs are processed in your browser and never uploaded.</p>
-                </div>
-              </div>
             </div>
 
             <nav aria-labelledby="tools-title">
               <div className="directory">
-                <div className="directory-heading">
+                <div className="sr-only">
                   <h2 id="tools-title">Tool directory</h2>
                   <span>{availableTools.length} tools</span>
                 </div>
@@ -144,11 +138,10 @@ export function App() {
                     <ul>
                       {ids.map((id) => {
                         const { title, description } = tools[id];
-                        const Icon = icons[id];
                         return (
                           <li key={id}>
                             <a className="tool-link" href={`#${id}`}>
-                              <span className="tool-icon"><Icon size={18} aria-hidden="true" /></span>
+                              <ToolIcon tool={id} />
                               <span className="tool-copy">
                                 <strong>{title}</strong>
                                 <span>{description}</span>

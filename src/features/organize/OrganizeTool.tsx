@@ -38,7 +38,12 @@ export function OrganizeTool({ editor }: { editor: PdfWorkspace }) {
           onClick={(next) => void download([{ name: "organized.pdf", pages }], "organized.pdf", next)}
         />
       </div>
-      <div className="editor-toolbar" aria-label="Page actions" role="group">
+      <div className="editor-toolbar page-actions" aria-label="Page actions" role="group" data-selected={activeSelection.size > 0}>
+        <p className="panel-note" role="status">
+          {activeSelection.size > 0
+            ? `${pageCountLabel(activeSelection.size)} selected. Move to position 1–${lastPosition}.`
+            : "Drag pages to reorder, or select pages to move, rotate, or remove them."}
+        </p>
         <Button variant="outline" type="button" disabled={!canEditSelection}
           onClick={() => editPages((current) => rotatePages(current, activeSelection))}>
           <RotateCw size={15} aria-hidden="true" /> Rotate 90°
@@ -49,9 +54,6 @@ export function OrganizeTool({ editor }: { editor: PdfWorkspace }) {
             setSelected(new Set());
           }}>
           <Trash2 size={15} aria-hidden="true" /> Remove from output
-        </Button>
-        <Button variant="outline" type="button" disabled={locked || !canUndo} onClick={undo}>
-          <Undo2 size={15} aria-hidden="true" /> Undo
         </Button>
         <form className="move-form" onSubmit={(event) => {
           event.preventDefault();
@@ -71,12 +73,12 @@ export function OrganizeTool({ editor }: { editor: PdfWorkspace }) {
           />
           <Button variant="outline" type="submit" disabled={!canMove}>Move to</Button>
         </form>
+        {canUndo && (
+          <Button className="undo-action" variant="ghost" type="button" disabled={locked} onClick={undo}>
+            <Undo2 size={15} aria-hidden="true" /> Undo
+          </Button>
+        )}
       </div>
-      <p className="panel-note" role="status">
-        {activeSelection.size > 0
-          ? `${pageCountLabel(activeSelection.size)} selected. Move to position 1–${lastPosition}.`
-          : "Drag pages to reorder, or select pages to move, rotate, or remove them."}
-      </p>
       {pages.length === 0 ? (
         <p className="empty-note">There are no pages in the output. Undo a removal or add another PDF.</p>
       ) : (
