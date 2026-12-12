@@ -34,6 +34,7 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
   const [engine, setEngine] = useState<"starting" | "ready" | "failed">("starting");
   const [job, setJob] = useState<"importing" | "exporting" | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
+  const [lockedFile, setLockedFile] = useState<File>();
   const [notice, setNotice] = useState("");
   const busy = useRef(false);
   const lastSourceId = useRef(0);
@@ -59,6 +60,7 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
     busy.current = true;
     setJob("importing");
     setErrors([]);
+    setLockedFile(undefined);
     setNotice("");
 
     const imported: PreviewSource[] = [];
@@ -75,7 +77,9 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
             pdf,
           });
         } catch (error) {
-          const reason = error instanceof PasswordException
+          const isLocked = error instanceof PasswordException;
+          if (isLocked) setLockedFile(file);
+          const reason = isLocked
             ? "This PDF requires a password."
             : "Could not read this PDF. Check that it opens in a PDF viewer.";
           failures.push(`${file.name}: ${reason}`);
@@ -168,6 +172,7 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
     busy.current = true;
     setJob("exporting");
     setErrors([]);
+    setLockedFile(undefined);
     setNotice("");
 
     try {
@@ -187,9 +192,10 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
   }
 
   return {
-    sources, pages, engine, job, errors, notice,
+    sources, pages, engine, job, errors, notice, lockedFile,
     canUndo: history.length > 0,
     addFiles, removeSource, moveSource, editPages, undo, download, downloadGenerated,
+    unlock: (file: File) => onHandoff("unlock", file),
   };
 }
 

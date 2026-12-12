@@ -6,6 +6,7 @@ export const tools = {
   "images-to-pdf": { title: "Images to PDF", description: "Combine JPG and PNG images into a PDF.", single: false },
   "pdf-to-images": { title: "PDF to images", description: "Export PDF pages as JPG or PNG images.", single: true },
   "pdf-to-text": { title: "PDF to text", description: "Copy or download selectable text from PDF pages.", single: true },
+  ocr: { title: "OCR PDF", description: "Make scanned English PDFs searchable and selectable.", single: true },
   crop: { title: "Crop PDF", description: "Trim margins on one page, a range, or the whole PDF.", single: true },
   "fill-and-sign": { title: "Fill and sign", description: "Fill form fields and place a typed or drawn signature.", single: true },
   annotate: { title: "Annotate PDF", description: "Highlight, add notes, and draw on PDF pages.", single: true },
@@ -22,7 +23,7 @@ export type Tool = keyof typeof tools;
 
 export const toolGroups = [
   { title: "Pages", ids: ["organize", "merge", "split", "extract", "crop", "bookmarks", "compress"] },
-  { title: "Convert", ids: ["images-to-pdf", "pdf-to-images", "pdf-to-text"] },
+  { title: "Convert", ids: ["images-to-pdf", "pdf-to-images", "pdf-to-text", "ocr"] },
   { title: "Edit", ids: ["watermark", "page-numbers", "fill-and-sign", "annotate"] },
   { title: "Security", ids: ["protect", "unlock", "metadata"] },
 ] as const satisfies readonly { title: string; ids: readonly Tool[] }[];

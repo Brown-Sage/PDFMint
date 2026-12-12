@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { tools, type Tool } from "../../app/tools";
 import { ExtractTool } from "../extract/ExtractTool";
@@ -7,6 +8,7 @@ import { BookmarksTool } from "../document/BookmarksTool";
 import { CropTool } from "../document/CropTool";
 import { FillAndSignTool } from "../document/FillAndSignTool";
 import { MetadataTool } from "../document/MetadataTool";
+import { OcrTool } from "../document/OcrTool";
 import { PdfToTextTool } from "../document/PdfToTextTool";
 import { PdfToImagesTool } from "../images/PdfToImagesTool";
 import { MergeTool } from "../merge/MergeTool";
@@ -29,7 +31,7 @@ interface ToolWorkspaceProps {
 export function ToolWorkspace({ tool, editor, importStatus, onChoose }: ToolWorkspaceProps) {
   const [sourceId, setSourceId] = useState("");
   const { title, description, single } = tools[tool];
-  const { sources, engine, job, errors, notice, addFiles } = editor;
+  const { sources, engine, job, errors, notice, addFiles, lockedFile } = editor;
   const source = sources.find(({ id }) => id === sourceId) ?? sources.at(-1);
 
   return (
@@ -37,6 +39,9 @@ export function ToolWorkspace({ tool, editor, importStatus, onChoose }: ToolWork
       {errors.length > 0 && (
         <div className="error-panel" role="alert">
           <ul>{errors.map((error, index) => <li key={index}>{error}</li>)}</ul>
+          {tool === "ocr" && lockedFile && (
+            <Button variant="outline" type="button" onClick={() => editor.unlock(lockedFile)}>Unlock PDF</Button>
+          )}
         </div>
       )}
       <p className="job-status" role="status">
@@ -73,6 +78,7 @@ export function ToolWorkspace({ tool, editor, importStatus, onChoose }: ToolWork
               {tool === "watermark" && <WatermarkTool key={source.id} source={source} editor={editor} />}
               {tool === "page-numbers" && <PageNumbersTool key={source.id} source={source} editor={editor} />}
               {tool === "pdf-to-text" && <PdfToTextTool key={source.id} source={source} editor={editor} />}
+              {tool === "ocr" && <OcrTool key={source.id} source={source} editor={editor} />}
               {tool === "crop" && <CropTool key={source.id} source={source} editor={editor} />}
               {tool === "annotate" && <AnnotateTool key={source.id} source={source} editor={editor} />}
               {tool === "bookmarks" && <BookmarksTool key={source.id} source={source} editor={editor} />}

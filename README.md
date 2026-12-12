@@ -11,6 +11,7 @@ A browser-based PDF workspace. Documents are processed on your device.
 | **Images to PDF** | Arrange JPG and PNG images, then export one image per page at its natural aspect ratio. |
 | **PDF to images** | Export selected or all pages in JPG or PNG, at up to 216 pixels per PDF inch. Multi-page exports download as a ZIP. Images are limited to 24 megapixels and 8,192 pixels per side, and batches to 256 MB of encoded images. |
 | **PDF to text** | Copy or download selectable text from all pages or specific ranges. Image-only scans need a text layer. |
+| **OCR PDF** | Make scanned English pages searchable and selectable without changing how they look. OCR runs on your device and skips pages that already have selectable text. |
 | **Crop PDF** | Drag a crop rectangle or set margins for the current page, ranges, or every page. |
 | **Add watermark** | Preview and stamp a diagonal text watermark on every page, with adjustable opacity. Supports Latin text and common punctuation. |
 | **Add page numbers** | Preview and number all or selected pages with a starting number and placement of your choice. |
@@ -59,5 +60,6 @@ npm run test:e2e
 - `src/pdf/page-plan.ts` describes the output order for the preview and exporter.
 - `src/pdf/preview.service.ts` reads local files using PDF.js.
 - `src/pdf/export.worker.ts` runs the `pdf-lib` export off the UI thread.
+- `src/pdf/ocr.worker.ts` runs Tesseract.js and builds a searchable copy. The English model (`4.0.0_best_int` from `@tesseract.js-data/eng`) and the engine are served by the app and loaded when needed.
 
 For the offline demo, open the production preview, wait for **Choose PDFs** to become available, and go offline before adding the files. The page needs an initial load, and some PDFs may need additional viewer assets for previews. Password tools load their WebAssembly engine when opened. Page tools require unencrypted input; use **Unlock PDF** first if you know the password. Page exports do not guarantee preservation of interactive forms, bookmarks, or digital signatures.

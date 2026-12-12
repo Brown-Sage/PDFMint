@@ -14,11 +14,12 @@ interface RenderImageOptions {
   format: ImageFormat;
   quality?: number;
   intent?: "display" | "print";
+  annotationMode?: Parameters<PDFPageProxy["render"]>[0]["annotationMode"];
   signal?: AbortSignal;
 }
 
 export async function renderPdfPageImage(page: PDFPageProxy, viewport: PageViewport, options: RenderImageOptions) {
-  const { format, quality = 0.92, intent = "print", signal } = options;
+  const { format, quality = 0.92, intent = "print", annotationMode, signal } = options;
   signal?.throwIfAborted();
   const width = Math.ceil(viewport.width);
   const height = Math.ceil(viewport.height);
@@ -31,7 +32,7 @@ export async function renderPdfPageImage(page: PDFPageProxy, viewport: PageViewp
   canvas.height = height;
   let stopEncoding: (() => void) | undefined;
   try {
-    const render = page.render({ canvas, viewport, background: "#ffffff", intent });
+    const render = page.render({ canvas, viewport, background: "#ffffff", intent, annotationMode });
     const cancelRender = () => render.cancel();
     signal?.addEventListener("abort", cancelRender, { once: true });
     try {

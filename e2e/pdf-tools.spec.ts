@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
-import { decodePDFRawStream, degrees, PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, rgb, StandardFonts } from "pdf-lib";
+import { decodePDFRawStream, degrees, PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRawStream, rgb, StandardFonts } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 type PageDimensions = [width: number, height: number, rotation: number];
@@ -40,12 +40,145 @@ async function pageCommands(bytes: Uint8Array) {
   const pdf = await PDFDocument.load(bytes);
   return pdf.getPages().map((page) => {
     const contents = page.node.Contents();
+    if (!contents) return "";
     if (!(contents instanceof PDFArray)) throw new Error("Expected PDF content streams.");
     return Array.from({ length: contents.size() }, (_, index) =>
       new TextDecoder().decode(decodePDFRawStream(contents.lookup(index, PDFRawStream)).decode()),
     ).join("\n");
   });
 }
+
+async function scannedPdf(page: Page) {
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 720;
+    canvas.height = 440;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "white";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "black";
+    context.font = "bold 46px sans-serif";
+    context.fillText("Search this scanned page.", 48, 114);
+    context.font = "34px sans-serif";
+    context.fillText("PDF Workbench keeps the scan.", 48, 182);
+    return canvas.toDataURL("image/png");
+  });
+  const pdf = await PDFDocument.create();
+  const image = await pdf.embedPng(png);
+  const rotated = pdf.addPage([260, 400]);
+  rotated.setCropBox(20, 20, 220, 360);
+  rotated.setRotation(degrees(90));
+  rotated.node.set(PDFName.of("UserUnit"), PDFNumber.of(1.5));
+  rotated.drawImage(image, { x: 240, y: 20, width: 360, height: 220, rotate: degrees(90) });
+  pdf.addPage([360, 220]).drawText("Existing selectable text");
+  pdf.addPage([360, 220]);
+  pdf.addPage([360, 220]).drawImage(image, { width: 360, height: 220 });
+  return { name: "Scanned report.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) };
+}
+
+async function firstPagePixels(pdf: Awaited<ReturnType<typeof getDocument>["promise"]>) {
+  const page = await pdf.getPage(1);
+  const viewport = page.getViewport({ scale: 1 });
+  const factory = pdf.canvasFactory as {
+    create(width: number, height: number): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D };
+  };
+  const { canvas, context } = factory.create(Math.ceil(viewport.width), Math.ceil(viewport.height));
+  await page.render({ canvas, viewport }).promise;
+  return Buffer.from(context.getImageData(0, 0, canvas.width, canvas.height).data);
+}
+
+test("adds searchable text to selected scanned pages and preserves the original page geometry", async ({ page, context }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  const requests: string[] = [];
+  const blocked: string[] = [];
+  await context.route("**/*", (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    requests.push(url.pathname);
+    if (url.origin === "http://127.0.0.1:4190" && request.method() === "GET") return route.continue();
+    blocked.push(request.url());
+    return route.abort();
+  });
+  await page.goto("./");
+  await page.getByRole("link", { name: /OCR PDF/ }).click();
+  await expect(page.getByRole("button", { name: "Choose a PDF", exact: true })).toBeEnabled();
+  const original = await scannedPdf(page);
+  await page.getByLabel("Select PDF files").setInputFiles(original);
+  const run = page.getByRole("button", { name: "Run OCR" });
+  const ranges = page.getByLabel("Page ranges");
+  await ranges.fill("5");
+  await expect(run).toBeDisabled();
+  await ranges.fill("1–3");
+  await expect(run).toBeEnabled();
+  expect(requests.some((path) => path.includes("/ocr/") || path.includes("ocr.worker"))).toBe(false);
+  await run.click();
+  await expect(page.getByText("1 made searchable · 1 already had text · 1 with no text found")).toBeVisible({ timeout: 20_000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  expect(requests).toContain("/pdf-workbench/ocr/eng.traineddata.gz");
+  expect(requests.filter((path) => path.includes("-lstm.wasm.js"))).toHaveLength(1);
+  expect(blocked).toEqual([]);
+
+  const output = await downloadFile(page, "Download searchable PDF");
+  expect(output.name).toBe("Scanned report-searchable.pdf");
+  expect(await dimensions(output.bytes)).toEqual(await dimensions(original.buffer));
+  expect((await pageCommands(output.bytes))[0]).toContain("3 Tr");
+  const task = getDocument({ data: Uint8Array.from(output.bytes), useSystemFonts: true });
+  const originalTask = getDocument({ data: Uint8Array.from(original.buffer), useSystemFonts: true });
+  try {
+    const pdf = await task.promise;
+    const scanned = await pdf.getPage(1);
+    expect(scanned.view).toEqual([20, 20, 240, 380]);
+    expect(scanned.userUnit).toBe(1.5);
+    const { items } = await scanned.getTextContent();
+    expect(items.flatMap((item) => "str" in item ? [item.str] : []).join("")).toContain("Search this scanned page.");
+    const first = items[0];
+    if (!("str" in first)) throw new Error("Expected recognized text.");
+    const viewport = scanned.getViewport({ scale: 1 });
+    const [x, y] = viewport.convertToViewportPoint(first.transform[4], first.transform[5]);
+    expect(x).toBeCloseTo(36, -1);
+    expect(y).toBeCloseTo(85.5, -1);
+    expect((await (await pdf.getPage(4)).getTextContent()).items).toHaveLength(0);
+    expect((await firstPagePixels(pdf)).equals(await firstPagePixels(await originalTask.promise))).toBe(true);
+  } finally {
+    await Promise.all([task.destroy(), originalTask.destroy()]);
+  }
+
+  await page.getByLabel("Continue in another tool").selectOption("pdf-to-text");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Extract text" }).click();
+  await expect(page.getByLabel("Extracted text")).toHaveValue(/Search this scanned page\..*Existing selectable text/s);
+});
+
+test("recovers from a failed or canceled model load and skips a page on the second OCR pass", async ({ page, context }) => {
+  await openTool(page, "ocr");
+  const original = await scannedPdf(page);
+  const input = page.getByLabel("Select PDF files");
+  await input.setInputFiles(original);
+  await page.getByLabel("Page ranges").fill("1");
+  const run = page.getByRole("button", { name: "Run OCR" });
+  const model = "**/ocr/eng.traineddata.gz";
+  await context.route(model, (route) => route.abort());
+  await run.click();
+  await expect(page.getByRole("alert")).toContainText("Could not load the OCR engine or English language data.");
+  await context.unroute(model);
+
+  const requested = page.waitForEvent("request", (request) => request.url().endsWith(".traineddata.gz"));
+  await context.route(model, () => {});
+  await run.click();
+  await requested;
+  await page.getByRole("button", { name: "Cancel OCR" }).click();
+  await expect(page.getByText("OCR canceled. Your original is unchanged.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download searchable PDF" })).toHaveCount(0);
+  await context.unroute(model);
+
+  await run.click();
+  const output = await downloadFile(page, "Download searchable PDF");
+  await input.setInputFiles({ name: output.name, mimeType: "application/pdf", buffer: output.bytes });
+  await page.getByLabel("Page ranges").fill("1");
+  await run.click();
+  await expect(page.getByText("0 made searchable · 1 already had text · 0 with no text found")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download searchable PDF" })).toHaveCount(0);
+});
 
 test("follows the system theme until the header toggle sets a preference", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
@@ -473,10 +606,14 @@ test("unlocks a PDF offline with its existing password and lets the user retry a
   await page.getByLabel("Confirm password", { exact: true }).fill("known-password");
   const protectedPdf = await downloadFile(page, "Download protected PDF");
 
-  await page.goto("./#unlock");
-  await page.getByLabel("Select PDF to unlock").setInputFiles({
+  await openTool(page, "ocr");
+  await page.getByLabel("Select PDF files").setInputFiles({
     name: protectedPdf.name, mimeType: "application/pdf", buffer: protectedPdf.bytes,
   });
+  const error = page.getByRole("alert");
+  await expect(error).toContainText("This PDF requires a password.");
+  await error.getByRole("button", { name: "Unlock PDF" }).click();
+  await expect(page.getByText(protectedPdf.name, { exact: true })).toBeVisible();
   await page.getByLabel("Current PDF password").fill("wrong-password");
   await expect(page.getByRole("button", { name: "Download unlocked PDF" })).toBeEnabled();
   await context.setOffline(true);
