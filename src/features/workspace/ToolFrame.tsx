@@ -2,8 +2,8 @@ import { ArrowLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { guides } from "../../app/guides/index.ts";
 import { ToolGuide } from "../../app/ToolGuide.tsx";
-import { ToolIcon } from "../../app/ToolIcon";
-import { tools, type Tool } from "../../app/tools";
+import { ToolIcon } from "../../app/ToolIcon.tsx";
+import { tools, type Tool } from "../../app/tools.ts";
 
 export function ToolFrame({ tool, children }: { tool: Tool; children: ReactNode }) {
   const { title } = tools[tool];

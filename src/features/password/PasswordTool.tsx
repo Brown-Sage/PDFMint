@@ -23,7 +23,9 @@ export function PasswordTool({ tool, onHandoff, initialFile }: {
   const validPassword = password.length > 0 && !passwordError;
   const mismatch = protecting && confirmation.length > 0 && confirmation !== password;
 
+  const hasFile = file !== null;
   useEffect(() => {
+    if (!hasFile) return;
     let active = true;
     let instance: PasswordEngine | undefined;
     void createPasswordEngine().then((ready) => {
@@ -40,7 +42,7 @@ export function PasswordTool({ tool, onHandoff, initialFile }: {
       active = false;
       instance?.close();
     };
-  }, []);
+  }, [hasFile]);
 
   function selectFiles(files: File[]) {
     if (busy || files.length === 0) return;
@@ -71,7 +73,7 @@ export function PasswordTool({ tool, onHandoff, initialFile }: {
       </p>}
       <p className="job-status" role="status">
         {busy ? (protecting ? "Encrypting PDF…" : "Removing PDF password…")
-          : notice || (!engine && !loadError ? "Loading the local password engine…" : "")}
+          : notice || (hasFile && !engine && !loadError ? "Loading the local password engine…" : "")}
       </p>
       {!file ? (
         <PdfDropZone disabled={busy} single

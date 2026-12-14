@@ -172,6 +172,17 @@ test("keyboard users can read a FAQ and follow a related tool on a narrow screen
   await expect(page.locator("details[open]")).toHaveCount(0);
 });
 
+test("a FAQ opened before JavaScript loads stays open as the editor starts", async ({ page }) => {
+  await page.route("**/*.js", async (route) => {
+    await page.locator("details[open]").waitFor();
+    await route.continue();
+  });
+  await page.goto("./merge-pdf/", { waitUntil: "commit" });
+  await page.locator("details > summary").first().click();
+  await expect(page.getByRole("button", { name: "Choose PDFs", exact: true })).toBeEnabled();
+  await expect(page.locator("details[open]")).toHaveCount(1);
+});
+
 test("clean routes preserve navigation history, metadata and legacy bookmarks", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

@@ -1,5 +1,5 @@
 import { Bookmark, Combine, Crop, Eraser, FileImage, FileStack, FileText, Hash, Images, ListFilter, Lock, LockOpen, MessageSquare, Minimize2, PenTool, Replace, ScanText, Scissors, Stamp, Text } from "lucide-react";
-import { toolGroups, type Tool } from "./tools";
+import { toolGroups, type Tool } from "./tools.ts";
 
 const icons = {
   organize: FileStack, merge: Combine, split: Scissors, extract: FileText, "images-to-pdf": FileImage, "pdf-to-images": Images,

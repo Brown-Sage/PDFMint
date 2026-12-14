@@ -1,15 +1,13 @@
-import { Layers, LockKeyhole, ShieldCheck } from "lucide-react";
+import { LockKeyhole } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Card } from "@heroui/react/card";
-import { Chip } from "@heroui/react/chip";
 import { PdfDropZone } from "../features/workspace/PdfDropZone";
-import { ToolFrame } from "../features/workspace/ToolFrame";
 import { usePdfWorkspace } from "../features/workspace/usePdfWorkspace";
 import { useToolRoute } from "../features/workspace/useToolRoute";
 import { applyPageMetadata } from "./seo";
 import { ThemeToggle } from "./ThemeToggle";
 import { ToolDirectory } from "./ToolDirectory";
-import { SiteFooter, SiteInfo } from "./SiteInfo";
+import { PageShell } from "./PageShell";
 import { currentPage, pagePath, pageForUrl, tools, type SitePage, type Tool } from "./tools";
 
 function pageUrl(tool: Tool | null) {
@@ -17,7 +15,9 @@ function pageUrl(tool: Tool | null) {
 }
 
 export function App() {
-  const [page, setPage] = useState(currentPage);
+  // Fragments are invisible at build time. Normalize legacy links after hydration.
+  const [page, setPage] = useState(() => pageForUrl(new URL(window.location.href)) ?? null);
+  const [mounted, setMounted] = useState(false);
   const info = page && typeof page === "object" ? page : undefined;
   const tool = typeof page === "string" ? page : null;
   const [handoff, setHandoff] = useState<{ tool: Tool; file: File } | null>(null);
@@ -66,6 +66,7 @@ export function App() {
     }
 
     syncLocation();
+    setMounted(true);
     window.addEventListener("popstate", syncLocation);
     window.addEventListener("hashchange", syncLocation);
     document.addEventListener("click", followLink);
@@ -109,71 +110,48 @@ export function App() {
     : !route ? "Starting the local PDF tools…" : undefined;
   const initialFile = handoff?.tool === tool ? handoff.file : undefined;
 
+  if (!mounted) return <PageShell page={page} />;
+
+  const fileInput = (
+    <input
+      ref={input}
+      type="file"
+      accept="application/pdf,.pdf"
+      multiple={!tool || !tools[tool].single}
+      hidden
+      aria-label="Select PDF files"
+      onChange={(event) => {
+        const files = Array.from(event.currentTarget.files ?? []);
+        event.currentTarget.value = "";
+        startImport(files);
+      }}
+    />
+  );
+
   return (
-    <>
-      <header className="site-header">
-        <div className="shell header-inner">
-          <a className="brand" href="./">
-            <span className="brand-mark"><Layers size={19} aria-hidden="true" /></span>
-            <span>PDF <strong>Workbench</strong></span>
-          </a>
-          <nav className="site-nav" aria-label="Main navigation">
-            <a href="./" aria-current={!page ? "page" : undefined}>All tools</a>
-          </nav>
-          <ThemeToggle />
-        </div>
-      </header>
-      <input
-        ref={input}
-        type="file"
-        accept="application/pdf,.pdf"
-        multiple={!tool || !tools[tool].single}
-        hidden
-        aria-label="Select PDF files"
-        onChange={(event) => {
-          const files = Array.from(event.currentTarget.files ?? []);
-          event.currentTarget.value = "";
-          startImport(files);
-        }}
-      />
-      {info ? <SiteInfo page={info} /> : !tool ? (
-        <main className="shell home">
-          <section className="home-hero" aria-labelledby="home-title">
-            <div className="hero-copy">
-              <Chip className="hero-kicker" variant="soft" color="accent" size="sm">
-                <ShieldCheck size={15} aria-hidden="true" /> Private by design
-              </Chip>
-              <h1 id="home-title" tabIndex={-1}>A better way to <span>work with PDFs.</span></h1>
-              <p>Edit, organize, and convert your PDFs right in your browser. No accounts. No uploads.</p>
-            </div>
-            <Card className="intake-panel">
-              <PdfDropZone
-                disabled={!preview || editor.job !== null}
-                status={importStatus}
-                onChoose={chooseFiles}
-                onDrop={startImport}
-              />
-              <p className="home-panel-note"><LockKeyhole size={13} aria-hidden="true" /> Files open locally in Organize PDF</p>
-            </Card>
-          </section>
-          <ToolDirectory />
-        </main>
+    <PageShell page={page} themeToggle={<ThemeToggle />} fileInput={fileInput} directory={<ToolDirectory />}>
+      {!page ? (
+        <Card className="intake-panel">
+          <PdfDropZone
+            disabled={!preview || editor.job !== null}
+            loading={!route}
+            status={importStatus}
+            onChoose={chooseFiles}
+            onDrop={startImport}
+          />
+          <p className="home-panel-note"><LockKeyhole size={13} aria-hidden="true" /> Files open locally in Organize PDF</p>
+        </Card>
+      ) : !tool || !route ? null : route.kind === "failed" ? (
+        <p className="job-status workspace-status" role="alert">{importStatus}</p>
+      ) : route.kind === "images" ? (
+        <route.Component onHandoff={sendTo} />
+      ) : route.kind === "password" ? (
+        <route.Component tool={route.tool} onHandoff={sendTo} initialFile={initialFile} />
+      ) : route.kind === "compress" ? (
+        <route.Component onHandoff={sendTo} initialFile={initialFile} />
       ) : (
-        <ToolFrame key={tool} tool={tool}>
-          {!route || route.kind === "failed" ? (
-            <p className="job-status workspace-status" role={route ? "alert" : "status"}>{importStatus}</p>
-          ) : route.kind === "images" ? (
-            <route.Component onHandoff={sendTo} />
-          ) : route.kind === "password" ? (
-            <route.Component tool={route.tool} onHandoff={sendTo} initialFile={initialFile} />
-          ) : route.kind === "compress" ? (
-            <route.Component onHandoff={sendTo} initialFile={initialFile} />
-          ) : (
-            <route.Component editor={editor} tool={tool} panel={route.panel} onChoose={chooseFiles} />
-          )}
-        </ToolFrame>
+        <route.Component editor={editor} tool={tool} panel={route.panel} onChoose={chooseFiles} />
       )}
-      <SiteFooter current={info} />
-    </>
+    </PageShell>
   );
 }

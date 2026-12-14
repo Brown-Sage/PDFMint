@@ -689,7 +689,7 @@ test("exports PDF pages as rotated, correctly sized PNGs and a single JPG", asyn
     return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
   })).toEqual([[400, 600], [640, 440]]);
   await page.getByRole("textbox", { name: "Page ranges" }).fill("3");
-  await page.getByLabel("Format").selectOption("jpg");
+  await page.getByRole("combobox", { name: "Format", exact: true }).selectOption("jpg");
   const image = await downloadFile(page, "Download JPG");
   expect(image.name).toBe("page-003.jpg");
   expect(image.bytes.subarray(0, 2).toString("hex")).toBe("ffd8");
