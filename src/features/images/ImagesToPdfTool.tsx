@@ -8,7 +8,6 @@ import type { ImagePageSize } from "../../pdf/images-to-pdf.service";
 import { moveItems } from "../../pdf/page-plan";
 import { DownloadButton, type PdfHandoff } from "../workspace/DownloadButton";
 import { PdfDropZone } from "../workspace/PdfDropZone";
-import { ToolFrame } from "../workspace/ToolFrame";
 import { useLocalDownload } from "../workspace/useLocalDownload";
 
 function ImagePreview({ file }: { file: File }) {
@@ -47,7 +46,7 @@ export function ImagesToPdfTool({ onHandoff }: { onHandoff: PdfHandoff }) {
   const choose = () => input.current?.click();
 
   return (
-    <ToolFrame tool="images-to-pdf">
+    <>
       <input ref={input} type="file" hidden multiple accept="image/jpeg,image/png,.jpg,.jpeg,.png" aria-label="Select image files"
         onChange={(event) => {
           const files = Array.from(event.currentTarget.files ?? []);
@@ -103,6 +102,6 @@ export function ImagesToPdfTool({ onHandoff }: { onHandoff: PdfHandoff }) {
           </div>
         </section>
       )}
-    </ToolFrame>
+    </>
   );
 }

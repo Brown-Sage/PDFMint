@@ -5,7 +5,6 @@ import type { CompressionProgress } from "../../pdf/compress.service";
 import type { CompressionLevel } from "../../pdf/image-compression.worker";
 import type { PdfHandoff } from "../workspace/DownloadButton";
 import { PdfDropZone } from "../workspace/PdfDropZone";
-import { ToolFrame } from "../workspace/ToolFrame";
 import { CompressionResults, fileSize } from "./CompressionResults";
 import { usePdfCompression } from "./usePdfCompression";
 
@@ -61,7 +60,7 @@ export function CompressTool({ onHandoff, initialFile }: { onHandoff: PdfHandoff
   }
 
   return (
-    <ToolFrame tool="compress">
+    <>
       <input ref={input} type="file" hidden multiple accept="application/pdf,.pdf" aria-label="Select PDFs to compress"
         onChange={(event) => {
           const selected = Array.from(event.currentTarget.files ?? []);
@@ -139,6 +138,6 @@ export function CompressTool({ onHandoff, initialFile }: { onHandoff: PdfHandoff
           </section>
         </div>
       )}
-    </ToolFrame>
+    </>
   );
 }

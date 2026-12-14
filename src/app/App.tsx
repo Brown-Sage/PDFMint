@@ -2,12 +2,10 @@ import { ArrowUpRight, Layers, LockKeyhole, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Card } from "@heroui/react/card";
 import { Chip } from "@heroui/react/chip";
-import { CompressTool } from "../features/compress/CompressTool";
 import { PdfDropZone } from "../features/workspace/PdfDropZone";
-import { ImagesToPdfTool } from "../features/images/ImagesToPdfTool";
-import { PasswordTool } from "../features/password/PasswordTool";
-import { ToolWorkspace } from "../features/workspace/ToolWorkspace";
+import { ToolFrame } from "../features/workspace/ToolFrame";
 import { usePdfWorkspace } from "../features/workspace/usePdfWorkspace";
+import { useToolRoute } from "../features/workspace/useToolRoute";
 import { applyPageMetadata } from "./seo";
 import { ThemeToggle } from "./ThemeToggle";
 import { ToolDirectory } from "./ToolDirectory";
@@ -27,7 +25,9 @@ export function App() {
     setTool(next);
     setHandoff((pending) => pending?.tool === next ? pending : null);
   }, []);
-  const editor = usePdfWorkspace(sendTo);
+  const route = useToolRoute(tool);
+  const preview = route?.kind === "workspace" ? route.preview : undefined;
+  const editor = usePdfWorkspace(sendTo, preview);
 
   function sendTo(tool: Tool, file: File) {
     selectPage(tool, pageUrl(tool));
@@ -83,11 +83,10 @@ export function App() {
   useEffect(() => { applyPageMetadata(tool); }, [tool]);
 
   useEffect(() => {
-    if (!handoff || handoff.tool !== tool || tool === "protect" || tool === "unlock" || tool === "compress"
-      || editor.job !== null || editor.engine !== "ready") return;
+    if (!handoff || handoff.tool !== tool || !preview || editor.job !== null) return;
     setHandoff(null);
     void editor.addFiles([handoff.file], "replace");
-  }, [handoff, tool, editor]);
+  }, [handoff, tool, editor, preview]);
 
   function startImport(files: File[]) {
     if (files.length === 0) return;
@@ -103,11 +102,9 @@ export function App() {
     input.current?.click();
   }
 
-  const importStatus = {
-    starting: "Starting the local PDF tools…",
-    ready: undefined,
-    failed: "PDF tools could not start. Reload the page to try again.",
-  }[editor.engine];
+  const importStatus = route?.kind === "failed" ? "PDF tools could not start. Reload the page to try again."
+    : !route ? "Starting the local PDF tools…" : undefined;
+  const initialFile = handoff?.tool === tool ? handoff.file : undefined;
 
   return (
     <>
@@ -148,7 +145,7 @@ export function App() {
             </div>
             <Card className="intake-panel">
               <PdfDropZone
-                disabled={editor.engine !== "ready" || editor.job !== null}
+                disabled={!preview || editor.job !== null}
                 status={importStatus}
                 onChoose={chooseFiles}
                 onDrop={startImport}
@@ -162,14 +159,20 @@ export function App() {
             <a href="https://github.com/Brown-Sage/pdf-workbench">Source on GitHub <ArrowUpRight size={15} aria-hidden="true" /></a>
           </footer>
         </main>
-      ) : tool === "images-to-pdf" ? (
-        <ImagesToPdfTool onHandoff={sendTo} />
-      ) : tool === "protect" || tool === "unlock" ? (
-        <PasswordTool key={tool} tool={tool} onHandoff={sendTo} initialFile={handoff?.tool === tool ? handoff.file : undefined} />
-      ) : tool === "compress" ? (
-        <CompressTool onHandoff={sendTo} initialFile={handoff?.tool === tool ? handoff.file : undefined} />
       ) : (
-        <ToolWorkspace key={tool} editor={editor} tool={tool} importStatus={importStatus} onChoose={chooseFiles} />
+        <ToolFrame key={tool} tool={tool}>
+          {!route || route.kind === "failed" ? (
+            <p className="job-status workspace-status" role={route ? "alert" : "status"}>{importStatus}</p>
+          ) : route.kind === "images" ? (
+            <route.Component onHandoff={sendTo} />
+          ) : route.kind === "password" ? (
+            <route.Component tool={route.tool} onHandoff={sendTo} initialFile={initialFile} />
+          ) : route.kind === "compress" ? (
+            <route.Component onHandoff={sendTo} initialFile={initialFile} />
+          ) : (
+            <route.Component editor={editor} tool={tool} panel={route.panel} onChoose={chooseFiles} />
+          )}
+        </ToolFrame>
       )}
     </>
   );

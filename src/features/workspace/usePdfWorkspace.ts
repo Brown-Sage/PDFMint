@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { PasswordException, type PDFDocumentProxy } from "pdfjs-dist";
+import { useRef, useState } from "react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import { downloadFile } from "../../app/download";
-import { exportPages, prepareExport } from "../../pdf/export-client";
+import { exportPages } from "../../pdf/export-client";
 import type { PdfOutput } from "../../pdf/export.service";
 import { createPagePlan, moveItems, type PlannedPage } from "../../pdf/page-plan";
-import { openPdf, preparePreview } from "../../pdf/preview.service";
+import type { PdfPreview } from "../../pdf/preview.service";
 import type { Tool } from "../../app/tools";
 import type { PdfHandoff } from "./DownloadButton";
 import { historyActions, initialHistory, recordEdit, stepHistory, type EditHistory } from "./editHistory";
@@ -37,32 +37,16 @@ function reorderFiles(current: typeof emptyWorkspace, files: EditHistory<Preview
   return { files, plan };
 }
 
-export function usePdfWorkspace(onHandoff: PdfHandoff) {
+export function usePdfWorkspace(onHandoff: PdfHandoff, preview: PdfPreview | undefined) {
   const [{ files, plan }, setData] = useState(emptyWorkspace);
   const sources = files.present;
   const pages = plan.present;
-  const [engine, setEngine] = useState<"starting" | "ready" | "failed">("starting");
   const [job, setJob] = useState<"importing" | "exporting" | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [lockedFile, setLockedFile] = useState<File>();
   const [notice, setNotice] = useState("");
   const busy = useRef(false);
   const lastSourceId = useRef(0);
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([preparePreview(), prepareExport()]).then(
-      () => {
-        if (active) setEngine("ready");
-      },
-      () => {
-        if (active) setEngine("failed");
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, []);
 
   function clearDocuments() {
     setData(emptyWorkspace);
@@ -82,7 +66,7 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
   }
 
   async function addFiles(files: File[], mode: "append" | "replace" = "append") {
-    if (busy.current || engine !== "ready" || files.length === 0) return;
+    if (busy.current || !preview || files.length === 0) return;
 
     busy.current = true;
     setJob("importing");
@@ -95,7 +79,7 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
     try {
       for (const file of files) {
         try {
-          const pdf = await openPdf(file);
+          const pdf = await preview.openPdf(file);
           imported.push({
             id: String(++lastSourceId.current),
             file,
@@ -103,7 +87,7 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
             pdf,
           });
         } catch (error) {
-          const isLocked = error instanceof PasswordException;
+          const isLocked = error instanceof preview.PasswordException;
           if (isLocked) setLockedFile(file);
           const reason = isLocked
             ? "This PDF requires a password."
@@ -197,7 +181,7 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
   }
 
   return {
-    sources, pages, engine, job, errors, notice, lockedFile,
+    sources, pages, job, errors, notice, lockedFile,
     pageHistory, fileHistory,
     addFiles, removeSource, moveSource, editPages, download, downloadGenerated, startOver,
     unlock: (file: File) => onHandoff("unlock", file),

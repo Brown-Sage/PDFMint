@@ -1,4 +1,4 @@
-import { pagePath, type Tool } from "./tools.ts";
+import { availableTools, pagePath, tools, type Tool } from "./tools.ts";
 
 declare const __SITE_URL__: string;
 
@@ -90,6 +90,56 @@ const toolPages = {
   },
 } satisfies Record<Tool, typeof home>;
 
+function directoryGraph(canonical: string) {
+  const directoryId = `${canonical}#tool-results`;
+  return [
+    {
+      "@type": "WebSite",
+      "@id": `${canonical}#website`,
+      url: canonical,
+      name: siteName,
+      description: home.description,
+      mainEntity: { "@id": directoryId },
+    },
+    {
+      "@type": "ItemList",
+      "@id": directoryId,
+      name: "Tool directory",
+      itemListElement: availableTools.map((tool, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: tools[tool].title,
+        url: new URL(pagePath(tool), canonical).href,
+      })),
+    },
+  ];
+}
+
+function toolGraph(tool: Tool, canonical: string, siteUrl: string) {
+  const name = tools[tool].title;
+  return [
+    {
+      "@type": "WebApplication",
+      "@id": `${canonical}#application`,
+      url: canonical,
+      name,
+      description: toolPages[tool].description,
+      isPartOf: { "@id": `${siteUrl}#website` },
+      applicationCategory: "UtilitiesApplication",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: 0, priceCurrency: "USD", url: canonical },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${canonical}#breadcrumb`,
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "PDF tools", item: siteUrl },
+        { "@type": "ListItem", position: 2, name, item: canonical },
+      ],
+    },
+  ];
+}
+
 export function getPageMetadata(tool: Tool | null, siteUrl: string) {
   const copy = tool ? toolPages[tool] : home;
   const title = `${copy.title} | ${siteName}`;
@@ -100,6 +150,11 @@ export function getPageMetadata(tool: Tool | null, siteUrl: string) {
   return {
     title,
     canonical,
+    // Script data isn't HTML-decoded. Escape '<' in JSON so no value can end the script.
+    jsonLd: JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": tool ? toolGraph(tool, canonical, siteUrl) : directoryGraph(canonical),
+    }).replaceAll("<", "\\u003c"),
     tags: [
       ["name", "description", description],
       ["property", "og:title", title],
@@ -119,7 +174,7 @@ export function getPageMetadata(tool: Tool | null, siteUrl: string) {
 }
 
 export function applyPageMetadata(tool: Tool | null) {
-  const { title, canonical, tags } = getPageMetadata(tool, __SITE_URL__);
+  const { title, canonical, tags, jsonLd } = getPageMetadata(tool, __SITE_URL__);
   const { head } = document;
   document.title = title;
 
@@ -130,6 +185,14 @@ export function applyPageMetadata(tool: Tool | null) {
     head.append(link);
   }
   link.href = canonical;
+
+  let script = head.querySelector<HTMLScriptElement>('script[type="application/ld+json"]');
+  if (!script) {
+    script = document.createElement("script");
+    script.type = "application/ld+json";
+    head.append(script);
+  }
+  if (script.textContent !== jsonLd) script.textContent = jsonLd;
 
   for (const [attribute, name, content] of tags) {
     let meta = head.querySelector<HTMLMetaElement>(`meta[${attribute}="${name}"]`);

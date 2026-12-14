@@ -1,4 +1,4 @@
-import { getDocument, GlobalWorkerOptions, PDFWorker, type PDFDocumentProxy } from "pdfjs-dist";
+import { getDocument, GlobalWorkerOptions, PasswordException, PDFWorker, type PDFDocumentProxy } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -15,8 +15,14 @@ async function getPreviewWorker() {
   return previewWorker;
 }
 
-export async function preparePreview() {
+export interface PdfPreview {
+  openPdf: typeof openPdf;
+  PasswordException: typeof PasswordException;
+}
+
+export async function preparePreview(): Promise<PdfPreview> {
   await getPreviewWorker();
+  return { openPdf, PasswordException };
 }
 
 export async function openPdf(file: Blob, signal?: AbortSignal, options?: {

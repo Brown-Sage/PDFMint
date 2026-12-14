@@ -1,7 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const canonical = 'link[rel="canonical"]';
 const description = 'meta[name="description"]';
+const jsonLd = 'script[type="application/ld+json"]';
+
+async function readGraph(page: Page) {
+  const script = page.locator(jsonLd);
+  await expect(script).toHaveCount(1);
+  const data = JSON.parse(await script.textContent() ?? "");
+  expect(data["@context"]).toBe("https://schema.org");
+  return data["@graph"];
+}
 
 test.describe("static discovery", () => {
   test.use({ javaScriptEnabled: false });
@@ -13,10 +22,28 @@ test.describe("static discovery", () => {
     const homepageCanonical = await page.locator(canonical).getAttribute("href");
     if (!homepageCanonical) throw new Error("Missing homepage canonical URL");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    const urls = await page.getByRole("navigation", { name: "Tool directory" }).getByRole("link")
-      .evaluateAll((links: HTMLAnchorElement[]) => links.map((link) => link.href));
+    const directory = await page.getByRole("navigation", { name: "Tool directory" }).getByRole("link")
+      .evaluateAll((links: HTMLAnchorElement[]) => links.map((link) => ({
+        href: link.href, name: link.querySelector("strong")?.textContent,
+      })));
+    const urls = directory.map(({ href }) => href);
     expect(urls).toHaveLength(20);
     expect(new Set(urls).size).toBe(20);
+    const websiteId = `${homepageCanonical}#website`;
+    const directoryId = `${homepageCanonical}#tool-results`;
+    expect(await readGraph(page)).toEqual([
+      expect.objectContaining({
+        "@type": "WebSite", "@id": websiteId, url: homepageCanonical, name: "PDF Workbench",
+        mainEntity: { "@id": directoryId },
+      }),
+      expect.objectContaining({
+        "@type": "ItemList", "@id": directoryId,
+        itemListElement: directory.map(({ href, name }, index) => ({
+          "@type": "ListItem", position: index + 1, name,
+          url: new URL(href.slice(homepageUrl.length), homepageCanonical).href,
+        })),
+      }),
+    ]);
 
     const titles = new Set([await page.title()]);
     const descriptions = new Set([await page.locator(description).getAttribute("content")]);
@@ -50,6 +77,21 @@ test.describe("static discovery", () => {
       titles.add(await page.title());
       const summary = await page.locator(description).getAttribute("content");
       expect(summary).toBeTruthy();
+      const name = await page.getByRole("heading", { level: 1 }).innerText();
+      expect(await readGraph(page)).toEqual([
+        expect.objectContaining({
+          "@type": "WebApplication", "@id": `${expected}#application`, url: expected,
+          name, description: summary, isPartOf: { "@id": websiteId }, isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: 0, priceCurrency: "USD", url: expected },
+        }),
+        expect.objectContaining({
+          "@type": "BreadcrumbList", "@id": `${expected}#breadcrumb`,
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "PDF tools", item: homepageCanonical },
+            { "@type": "ListItem", position: 2, name, item: expected },
+          ],
+        }),
+      ]);
       descriptions.add(summary);
     }
     expect(guides.size).toBe(urls.length);
@@ -96,11 +138,13 @@ test("clean routes preserve navigation history, metadata and legacy bookmarks", 
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./");
   const homeTitle = await page.title();
+  const homeGraph = await readGraph(page);
   const merge = page.getByRole("link", { name: /Merge PDFs/ });
   const newTab = page.context().waitForEvent("page");
   await merge.click({ modifiers: ["ControlOrMeta"] });
   const opened = await newTab;
   await expect(opened).toHaveURL(/\/pdf-workbench\/merge-pdf\/$/);
+  const mergeGraph = await readGraph(opened);
   await opened.close();
   await expect(page).toHaveTitle(homeTitle);
   await merge.click();
@@ -109,13 +153,16 @@ test("clean routes preserve navigation history, metadata and legacy bookmarks", 
   await expect(page).toHaveTitle(/Merge PDF/i);
   await expect(page.locator(canonical)).toHaveAttribute("href", /\/merge-pdf\/$/);
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", /\/merge-pdf\/$/);
+  expect(await readGraph(page)).toEqual(mergeGraph);
 
   await page.goBack();
   await expect(page.getByRole("searchbox", { name: "Search tools" })).toBeVisible();
   await expect(page).toHaveTitle(homeTitle);
+  expect(await readGraph(page)).toEqual(homeGraph);
   await page.goForward();
   await expect(page.getByRole("heading", { name: "Merge PDFs", exact: true })).toBeVisible();
   await expect(page).toHaveTitle(/Merge PDF/i);
+  expect(await readGraph(page)).toEqual(mergeGraph);
   await page.reload();
   await expect(page.getByRole("button", { name: "Choose PDFs", exact: true })).toBeEnabled();
 
@@ -123,5 +170,8 @@ test("clean routes preserve navigation history, metadata and legacy bookmarks", 
   await expect(page).toHaveURL(/\/pdf-workbench\/redact-pdf\/\?source=bookmark$/);
   await expect(page.getByRole("heading", { name: "Redact PDF", exact: true })).toBeVisible();
   await expect(page.locator(canonical)).toHaveAttribute("href", /\/redact-pdf\/$/);
+  expect(await readGraph(page)).toContainEqual(expect.objectContaining({
+    "@type": "WebApplication", url: await page.locator(canonical).getAttribute("href"),
+  }));
   expect(errors).toEqual([]);
 });

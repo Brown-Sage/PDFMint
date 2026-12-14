@@ -12,7 +12,7 @@ interface SourceListProps {
 }
 
 export function SourceList({ editor, reorder, single, onChoose }: SourceListProps) {
-  const { sources, engine, job, moveSource, removeSource, startOver } = editor;
+  const { sources, job, moveSource, removeSource, startOver } = editor;
   const disabled = job !== null;
   const canDrag = reorder && sources.length > 1 && !disabled;
 
@@ -76,7 +76,7 @@ export function SourceList({ editor, reorder, single, onChoose }: SourceListProp
         ))}
       </ol>
       <div className="source-actions">
-        <Button variant="outline" className="w-full" type="button" disabled={disabled || engine !== "ready"} onClick={onChoose}>
+        <Button variant="outline" className="w-full" type="button" disabled={disabled} onClick={onChoose}>
           <Plus size={17} aria-hidden="true" />
           {single ? "Add a PDF" : "Add PDFs"}
         </Button>

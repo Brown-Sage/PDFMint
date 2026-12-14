@@ -22,7 +22,8 @@ export function resolveSiteUrl(value: string | undefined): string {
 const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => entities[character]);
 const homeHref = `./${pagePath(null)}`;
-const enableJavaScript = '<noscript><p class="panel-note">Enable JavaScript to work on PDFs in your browser.</p></noscript>';
+const startup = `<div class="drop-zone startup" role="status">Starting the local PDF tools…</div>
+    <noscript><p class="panel-note">Enable JavaScript to work on PDFs in your browser.</p></noscript>`;
 
 function toolIcon(category: string) {
   return `<span class="tool-icon" data-category="${escapeHtml(category)}" aria-hidden="true">
@@ -64,7 +65,7 @@ function renderHome() {
       <h1 id="home-title">A better way to <span>work with PDFs.</span></h1>
       <p>Edit, organize, and convert your PDFs right in your browser. No accounts. No uploads.</p>
     </div>
-    ${enableJavaScript}
+    <div class="intake-panel">${startup}</div>
   </section>
   <div class="directory">
     <div class="directory-header"><h2 id="tools-title">Tool directory</h2></div>
@@ -89,7 +90,7 @@ function renderTool(tool: Tool, category: string) {
     ${toolIcon(category)}
     <div><h1>${title}</h1><p>${escapeHtml(guides[tool].intro)}</p></div>
   </div>
-  ${enableJavaScript}
+  ${startup}
   ${renderToStaticMarkup(createElement(ToolGuide, { tool }))}
 </main>`;
 }
@@ -109,12 +110,13 @@ export function staticPages(siteUrl: string): Plugin {
         const locations: string[] = [];
 
         function renderPage(tool: Tool | null, main: string) {
-          const { title, canonical, tags } = getPageMetadata(tool, siteUrl);
+          const { title, canonical, tags, jsonLd } = getPageMetadata(tool, siteUrl);
           const canonicalText = escapeHtml(canonical);
           locations.push(`  <url><loc>${canonicalText}</loc></url>`);
           const metadata = [
             `<title>${escapeHtml(title)}</title>`,
             `<link rel="canonical" href="${canonicalText}" />`,
+            `<script type="application/ld+json">${jsonLd}</script>`,
             ...tags.map(([attribute, name, content]) => `<meta ${attribute}="${name}" content="${escapeHtml(content)}" />`),
           ].join("\n    ");
 

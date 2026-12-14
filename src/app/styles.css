@@ -704,6 +704,35 @@ input[type="checkbox"], input[type="radio"] {
   box-shadow: var(--panel-shadow);
 }
 
+/* Reserve the upload and search space until React installs the controls. */
+.startup {
+  display: none;
+}
+
+@media (scripting: enabled) {
+  .drop-zone.startup {
+    display: grid;
+    grid-template-columns: 1fr;
+    place-items: center;
+    color: var(--muted);
+    font-size: 0.875rem;
+    text-align: center;
+    min-height: 170px;
+  }
+
+  .workspace > .startup {
+    min-height: calc(244px + clamp(68px, 16vh, 152px));
+  }
+
+  .home:has(.startup) .directory-header {
+    margin-bottom: 84px;
+  }
+
+  @media (max-width: 600px) {
+    .intake-panel .startup { min-height: 132px; }
+  }
+}
+
 .workspace .drop-title {
   font-size: 1.25rem;
   letter-spacing: -0.02em;

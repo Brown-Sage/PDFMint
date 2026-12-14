@@ -4,7 +4,6 @@ import { Input } from "@/components/ui/input";
 import { createPasswordEngine, type PasswordEngine } from "../../pdf/password.service";
 import { DownloadButton, type PdfHandoff } from "../workspace/DownloadButton";
 import { PdfDropZone } from "../workspace/PdfDropZone";
-import { ToolFrame } from "../workspace/ToolFrame";
 import { useLocalDownload } from "../workspace/useLocalDownload";
 
 export function PasswordTool({ tool, onHandoff, initialFile }: {
@@ -60,7 +59,7 @@ export function PasswordTool({ tool, onHandoff, initialFile }: {
   const choose = () => input.current?.click();
 
   return (
-    <ToolFrame tool={tool}>
+    <>
       <input ref={input} type="file" hidden accept="application/pdf,.pdf" aria-label={`Select PDF to ${tool}`}
         onChange={(event) => {
           const files = Array.from(event.currentTarget.files ?? []);
@@ -119,6 +118,6 @@ export function PasswordTool({ tool, onHandoff, initialFile }: {
           </p>
         </section>
       )}
-    </ToolFrame>
+    </>
   );
 }
