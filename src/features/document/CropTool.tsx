@@ -4,6 +4,8 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { rectangle } from "../../pdf/page-geometry";
 import { parseSelection } from "../../pdf/page-ranges";
+import { useEditHistory } from "../workspace/editHistory";
+import { HistoryControls } from "../workspace/HistoryControls";
 import { DrawingSurface, rectStyle } from "./DrawingSurface";
 import { EditOutput, type DocumentToolProps } from "./EditOutput";
 import { PagePicker, PagePreview } from "./PagePreview";
@@ -13,9 +15,9 @@ const resetMargins = ["0", "0", "0", "0"];
 
 export function CropTool({ source, editor }: DocumentToolProps) {
   const [page, setPage] = useState(0);
-  const [scope, setScope] = useState("page");
-  const [ranges, setRanges] = useState("");
-  const [margins, setMargins] = useState(resetMargins);
+  const [settings, edit, history] = useEditHistory({ scope: "page", ranges: "", margins: resetMargins });
+  const { scope, ranges, margins } = settings;
+  const setMargins = (margins: string[], key?: string) => edit({ ...settings, margins }, key);
   const [top, right, bottom, left] = margins.map(Number);
   const area = { x: left / 100, y: top / 100, width: (100 - right - left) / 100, height: (100 - top - bottom) / 100 };
   const validArea = margins.every((margin) => margin.trim() && Number.isFinite(Number(margin)) && Number(margin) >= 0)
@@ -38,24 +40,25 @@ export function CropTool({ source, editor }: DocumentToolProps) {
       <p className="panel-note">Drag to select the area to keep, or enter margins as percentages of the visible page. Cropping hides the margins; it does not remove their contents.</p>
       <div className="document-toolbar">
         <label className="inline-field">Apply to
-          <NativeSelect value={scope} disabled={disabled} onChange={(event) => setScope(event.target.value)}>
+          <NativeSelect value={scope} disabled={disabled} onChange={(event) => edit({ ...settings, scope: event.target.value })}>
             <option value="page">Current page</option>
             <option value="all">All pages</option>
             <option value="ranges">Page ranges</option>
           </NativeSelect>
         </label>
         {scope === "ranges" && <Input className="w-40" aria-label="Crop page ranges" placeholder="e.g. 1, 3-5"
-          disabled={disabled} aria-invalid={Boolean(error)} value={ranges} onChange={(event) => setRanges(event.target.value)} />}
+          disabled={disabled} aria-invalid={Boolean(error)} value={ranges} onChange={(event) => edit({ ...settings, ranges: event.target.value }, "ranges")} />}
       </div>
       {error && <p className="field-error">{error}</p>}
       <div className="document-toolbar">
         {sides.map((side, index) => (
           <label className="inline-field" key={side}>{side} %
             <Input className="w-20" type="number" min={0} max={99} step="any" value={margins[index]} disabled={disabled}
-              onChange={(event) => setMargins((previous) => previous.map((margin, position) => position === index ? event.target.value : margin))} />
+              onChange={(event) => setMargins(margins.map((margin, position) => position === index ? event.target.value : margin), side)} />
           </label>
         ))}
-        <Button variant="outline" type="button" disabled={disabled} onClick={() => setMargins(resetMargins)}>Reset margins</Button>
+        <Button variant="outline" type="button" disabled={disabled || margins === resetMargins} onClick={() => setMargins(resetMargins)}>Reset margins</Button>
+        <HistoryControls history={history} disabled={disabled} />
       </div>
       {!validArea && <p className="field-error">Use nonnegative margins and leave at least 1% of the width and height.</p>}
       <PagePicker page={page} count={source.pageCount} onPage={setPage} disabled={disabled} />

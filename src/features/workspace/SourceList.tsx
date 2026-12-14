@@ -33,7 +33,7 @@ export function SourceList({ editor, reorder, single, onChoose }: SourceListProp
               if (sources.some((item) => item.id === id)) moveSource(id, index);
             } : undefined}
           >
-            {canDrag ? <DragHandle id={source.id} /> : <FileText size={19} aria-hidden="true" />}
+            {canDrag ? <DragHandle id={source.id} /> : <span className="source-icon"><FileText size={17} aria-hidden="true" /></span>}
             <div>
               <span title={source.file.name}>{source.file.name}</span>
               <small>{source.pageCount} {source.pageCount === 1 ? "page" : "pages"}</small>
@@ -75,14 +75,16 @@ export function SourceList({ editor, reorder, single, onChoose }: SourceListProp
           </li>
         ))}
       </ol>
-      <Button variant="outline" className="w-full" type="button" disabled={disabled || engine !== "ready"} onClick={onChoose}>
-        <Plus size={17} aria-hidden="true" />
-        {single ? "Add a PDF" : "Add PDFs"}
-      </Button>
+      <div className="source-actions">
+        <Button variant="outline" className="w-full" type="button" disabled={disabled || engine !== "ready"} onClick={onChoose}>
+          <Plus size={17} aria-hidden="true" />
+          {single ? "Add a PDF" : "Add PDFs"}
+        </Button>
+        <Button variant="ghost" type="button" disabled={disabled} onClick={startOver}>
+          Start over
+        </Button>
+      </div>
       {reorder && sources.length === 1 && <p className="panel-note">Add one more PDF to merge.</p>}
-      <Button variant="ghost" className="mt-2 w-full" type="button" disabled={disabled} onClick={startOver}>
-        Start over
-      </Button>
     </aside>
   );
 }

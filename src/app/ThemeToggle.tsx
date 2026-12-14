@@ -40,7 +40,7 @@ export function ThemeToggle() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background);
   }, [dark]);
 
-  function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
+  function toggleTheme(event: MouseEvent<Element>) {
     if (revealRunning.current) return;
     const theme = dark ? "light" : "dark";
 

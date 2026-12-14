@@ -1,17 +1,18 @@
-import { RotateCw, Trash2, Undo2 } from "lucide-react";
+import { RotateCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { moveItems, rotatePages } from "../../pdf/page-plan";
 import { DownloadButton, pageCountLabel } from "../workspace/DownloadButton";
+import { HistoryControls } from "../workspace/HistoryControls";
 import { PageGrid } from "../workspace/PageGrid";
 import type { PdfWorkspace } from "../workspace/usePdfWorkspace";
 
 export function OrganizeTool({ editor }: { editor: PdfWorkspace }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [position, setPosition] = useState("");
-  const { pages, sources, job, canUndo, editPages, undo, download } = editor;
+  const { pages, sources, job, pageHistory, editPages, download } = editor;
   const activeSelection = new Set(pages.filter(({ id }) => selected.has(id)).map(({ id }) => id));
   const locked = job !== null;
   const canEditSelection = activeSelection.size > 0 && !locked;
@@ -73,11 +74,7 @@ export function OrganizeTool({ editor }: { editor: PdfWorkspace }) {
           />
           <Button variant="outline" type="submit" disabled={!canMove}>Move to</Button>
         </form>
-        {canUndo && (
-          <Button className="undo-action" variant="ghost" type="button" disabled={locked} onClick={undo}>
-            <Undo2 size={15} aria-hidden="true" /> Undo
-          </Button>
-        )}
+        <HistoryControls history={pageHistory} disabled={locked} />
       </div>
       {pages.length === 0 ? (
         <p className="empty-note">There are no pages in the output. Undo a removal or add another PDF.</p>

@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { ArrowRight, Download } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -28,7 +28,7 @@ export function DownloadButton({ label, disabled, onClick, handoff }: DownloadBu
             {destinations.map((tool) => <option key={tool} value={tool}>{tools[tool].title}</option>)}
           </NativeSelect>
           <Button type="button" variant="outline" disabled={disabled || !selected} onClick={() => onClick(selected)}>
-            Continue
+            Continue <ArrowRight size={15} aria-hidden="true" />
           </Button>
         </div>
       )}

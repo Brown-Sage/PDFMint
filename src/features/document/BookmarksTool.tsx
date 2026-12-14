@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { inspectBookmarks } from "../../pdf/export-client";
 import type { Bookmark } from "../../pdf/pdf-bookmarks";
+import { useEditHistory } from "../workspace/editHistory";
+import { HistoryControls } from "../workspace/HistoryControls";
 import { EditOutput, type DocumentToolProps } from "./EditOutput";
 import { PagePicker, PagePreview } from "./PagePreview";
 import { useDocumentDetails } from "./useDocumentDetails";
@@ -17,7 +19,7 @@ function subtreeEnd(items: BookmarkDraft[], index: number) {
 
 export function BookmarksTool({ source, editor }: DocumentToolProps) {
   const { details, failed } = useDocumentDetails(source.file, inspectBookmarks);
-  const [draft, setDraft] = useState<BookmarkDraft[]>();
+  const [draft, setDraft, history] = useEditHistory<BookmarkDraft[] | undefined>(undefined);
   const [page, setPage] = useState(0);
   const lastId = useRef(0);
   const items: BookmarkDraft[] = draft ?? details ?? [];
@@ -39,7 +41,8 @@ export function BookmarksTool({ source, editor }: DocumentToolProps) {
   }
 
   function update(index: number, changes: Partial<BookmarkDraft>) {
-    setDraft(items.map((item, position) => position === index ? { ...item, ...changes } : item));
+    setDraft(items.map((item, position) => position === index ? { ...item, ...changes } : item),
+      `${items[index].id}:${changes.title === undefined ? "target" : "title"}`);
   }
 
   const valid = items.every(({ title, target, id }) => title.trim()
@@ -60,6 +63,7 @@ export function BookmarksTool({ source, editor }: DocumentToolProps) {
           <div className="document-toolbar">
             <Button type="button" variant="outline" disabled={disabled} onClick={() => add()}>Add bookmark for page {page + 1}</Button>
             {draft && <Button type="button" variant="outline" disabled={disabled} onClick={() => setDraft(undefined)}>Reset edits</Button>}
+            <HistoryControls history={history} disabled={disabled} />
           </div>
           {!items.length && <p className="panel-note">There are no bookmarks in this outline.</p>}
           <ol className="bookmark-list">

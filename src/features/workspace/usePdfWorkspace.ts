@@ -7,6 +7,7 @@ import { createPagePlan, moveItems, type PlannedPage } from "../../pdf/page-plan
 import { openPdf, preparePreview } from "../../pdf/preview.service";
 import type { Tool } from "../../app/tools";
 import type { PdfHandoff } from "./DownloadButton";
+import { historyActions, initialHistory, recordEdit, stepHistory, type EditHistory } from "./editHistory";
 
 export interface PreviewSource {
   id: string;
@@ -15,20 +16,31 @@ export interface PreviewSource {
   pdf: PDFDocumentProxy;
 }
 
-interface WorkspaceData {
-  sources: PreviewSource[];
-  pages: PlannedPage[];
-  history: PlannedPage[][];
+function sameOrder<T>(left: T[], right: T[]) {
+  return left.length === right.length && left.every((item, index) => item === right[index]);
 }
 
-function samePlan(left: PlannedPage[], right: PlannedPage[]) {
-  return left.length === right.length && left.every((page, index) => page === right[index]);
+// File lifetime is not undoable. Keep new files in every snapshot and drop
+// removed files from both stacks before destroying their PDF.js handles.
+function updateFiles<T>(history: EditHistory<T[]>, update: (items: T[]) => T[]): EditHistory<T[]> {
+  const present = update(history.present);
+  const revise = (stack: T[][]) => stack.map(update)
+    .filter((items, index, all) => !sameOrder(items, all[index + 1] ?? present));
+  return { present, past: revise(history.past), future: revise(history.future) };
 }
 
-const emptyWorkspace: WorkspaceData = { sources: [], pages: [], history: [] };
+const emptyWorkspace = { files: initialHistory<PreviewSource[]>([]), plan: initialHistory<PlannedPage[]>([]) };
+
+function reorderFiles(current: typeof emptyWorkspace, files: EditHistory<PreviewSource[]>) {
+  if (files === current.files) return current;
+  const plan = current.plan.past.length ? current.plan : initialHistory(createPagePlan(files.present));
+  return { files, plan };
+}
 
 export function usePdfWorkspace(onHandoff: PdfHandoff) {
-  const [{ sources, pages, history }, setData] = useState(emptyWorkspace);
+  const [{ files, plan }, setData] = useState(emptyWorkspace);
+  const sources = files.present;
+  const pages = plan.present;
   const [engine, setEngine] = useState<"starting" | "ready" | "failed">("starting");
   const [job, setJob] = useState<"importing" | "exporting" | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -103,9 +115,8 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
       if (imported.length > 0) {
         const addedPages = createPagePlan(imported);
         setData((current) => ({
-          sources: [...current.sources, ...imported],
-          pages: [...current.pages, ...addedPages],
-          history: current.history.map((previous) => [...previous, ...addedPages]),
+          files: updateFiles(current.files, (items) => [...items, ...imported]),
+          plan: updateFiles(current.plan, (items) => [...items, ...addedPages]),
         }));
         setNotice(`${imported.length} PDF${imported.length === 1 ? "" : "s"} added.`);
       }
@@ -119,16 +130,10 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
   function removeSource(source: PreviewSource) {
     if (busy.current) return;
 
-    const remainingPages = (plan: PlannedPage[]) => plan.filter(({ sourceId }) => sourceId !== source.id);
-    setData((current) => {
-      const pages = remainingPages(current.pages);
-      return {
-        sources: current.sources.filter(({ id }) => id !== source.id),
-        pages,
-        history: current.history.map(remainingPages)
-          .filter((plan, index, history) => !samePlan(plan, history[index + 1] ?? pages)),
-      };
-    });
+    setData((current) => ({
+      files: updateFiles(current.files, (items) => items.filter(({ id }) => id !== source.id)),
+      plan: updateFiles(current.plan, (items) => items.filter(({ sourceId }) => sourceId !== source.id)),
+    }));
     setNotice(`${source.file.name} removed.`);
     void source.pdf.loadingTask.destroy().catch(() => undefined);
   }
@@ -136,32 +141,27 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
   function moveSource(id: string, position: number) {
     if (busy.current) return;
     setData((current) => {
-      const reordered = moveItems(current.sources, new Set([id]), position);
-      return {
-        ...current,
-        sources: reordered,
-        pages: current.history.length === 0 ? createPagePlan(reordered) : current.pages,
-      };
+      const reordered = moveItems(current.files.present, new Set([id]), position);
+      if (sameOrder(reordered, current.files.present)) return current;
+      return reorderFiles(current, recordEdit(current.files, reordered));
     });
   }
 
   function editPages(edit: (current: PlannedPage[]) => PlannedPage[]) {
     if (busy.current) return;
     setData((current) => {
-      const updated = edit(current.pages);
-      if (samePlan(updated, current.pages)) return current;
-      return { ...current, pages: updated, history: [...current.history, current.pages] };
+      const updated = edit(current.plan.present);
+      if (sameOrder(updated, current.plan.present)) return current;
+      return { ...current, plan: recordEdit(current.plan, updated) };
     });
   }
 
-  function undo() {
-    if (busy.current) return;
-    setData((current) => {
-      const previous = current.history.at(-1);
-      if (!previous) return current;
-      return { ...current, pages: previous, history: current.history.slice(0, -1) };
-    });
-  }
+  const pageHistory = historyActions(plan, (direction) => {
+    if (!busy.current) setData((current) => ({ ...current, plan: stepHistory(current.plan, direction) }));
+  });
+  const fileHistory = historyActions(files, (direction) => {
+    if (!busy.current) setData((current) => reorderFiles(current, stepHistory(current.files, direction)));
+  });
 
   async function download(outputs: PdfOutput[], fileName: string, next?: Tool) {
     if (outputs.length === 0 || outputs.some(({ pages }) => pages.length === 0)) return;
@@ -198,8 +198,8 @@ export function usePdfWorkspace(onHandoff: PdfHandoff) {
 
   return {
     sources, pages, engine, job, errors, notice, lockedFile,
-    canUndo: history.length > 0,
-    addFiles, removeSource, moveSource, editPages, undo, download, downloadGenerated, startOver,
+    pageHistory, fileHistory,
+    addFiles, removeSource, moveSource, editPages, download, downloadGenerated, startOver,
     unlock: (file: File) => onHandoff("unlock", file),
   };
 }

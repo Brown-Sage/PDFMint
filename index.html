@@ -3,20 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Organize, convert, and protect PDFs directly in your browser." />
-    <meta name="theme-color" content="#f5f3ef" />
+    <base href="/">
+    <meta name="theme-color" content="#f7f9fc" />
     <script>
       (() => {
+        // Keep relative assets and links rooted here after client-side navigation.
+        const base = document.querySelector("base");
+        base.href = base.href;
         let theme;
         try { theme = localStorage.getItem("pdf-workbench-theme"); } catch {}
         const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
         if (dark) {
           document.documentElement.classList.add("dark");
-          document.querySelector('meta[name="theme-color"]').content = "#191817";
+          document.querySelector('meta[name="theme-color"]').content = "#10131c";
         }
       })();
     </script>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" vite-ignore />
+    <!-- page metadata -->
     <title>PDF Workbench</title>
+    <meta name="description" content="Edit, organize, convert, and protect PDFs directly in your browser." />
+    <!-- /page metadata -->
   </head>
   <body>
     <div id="root"></div>

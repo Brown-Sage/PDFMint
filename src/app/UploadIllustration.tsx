@@ -1,22 +1,15 @@
-import { DotPattern } from "@/components/ui/dot-pattern";
-
 export function UploadIllustration() {
   return (
-    <div className="upload-illustration" aria-hidden="true">
-      <DotPattern className="upload-dots" width={8} height={8} cr={0.75} />
-      <svg viewBox="0 0 180 116" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <path d="M23 14v12m-6-6h12m122 67v12m-6-6h12M145 26h12m-6-6v12M24 90h12m-6-6v12" className="upload-registration" />
-        <g transform="rotate(-13 79 56)">
-          <rect className="upload-sheet-back" x="49" y="15" width="62" height="85" rx="2" />
-          <path d="M59 30h24m-24 8h40m-40 7h32" />
-        </g>
-        <path className="upload-sheet-front" d="M70 13h44l16 16v71a2 2 0 0 1-2 2H70a2 2 0 0 1-2-2V15a2 2 0 0 1 2-2Z" />
-        <path d="M114 13v16h16M80 70h35m-35 7h24m-24 7h13" />
-        <rect className="upload-sheet-label" x="80" y="37" width="31" height="19" rx="1" />
-        <text className="upload-sheet-text" x="95.5" y="50" textAnchor="middle">PDF</text>
-        <rect className="upload-sheet-label" x="112" y="66" width="35" height="35" rx="2" />
-        <path className="upload-sheet-arrow" d="M129.5 89V76m-5 5 5-5 5 5m-13 7v4h16v-4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </div>
+    <svg className="upload-illustration" viewBox="0 0 136 116" fill="none" aria-hidden="true">
+      <path className="upload-orbit" d="M20 63c-7-18 10-36 38-43 28-8 57 1 62 17 6 18-13 39-41 47-28 7-53-3-59-21Z" />
+      <path className="upload-spark" d="M22 26v12m-6-6h12M112 73v10m-5-5h10m-4-61v14m-7-7h14M27 80v8m-4-4h8" />
+      <rect className="upload-sheet-back" x="39" y="23" width="49" height="68" rx="8" transform="rotate(-14 39 23)" />
+      <path className="upload-sheet-front" d="M58 17h30l16 16v59a7 7 0 0 1-7 7H58a7 7 0 0 1-7-7V24a7 7 0 0 1 7-7Z" />
+      <path className="upload-sheet-fold" d="M88 17v11a5 5 0 0 0 5 5h11M62 69h27M62 77h19" />
+      <rect className="upload-sheet-label" x="61" y="42" width="31" height="17" rx="4" />
+      <text className="upload-sheet-text" x="76.5" y="53.5" textAnchor="middle">PDF</text>
+      <rect className="upload-sheet-label" x="87" y="75" width="33" height="33" rx="10" />
+      <path className="upload-sheet-arrow" d="M103.5 95V83m-4 4 4-4 4 4m-10 6v6h12v-6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

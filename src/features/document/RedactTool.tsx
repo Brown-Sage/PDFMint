@@ -7,6 +7,8 @@ import { openPdf } from "../../pdf/preview.service";
 import { findSensitiveInfo, type RedactionSuggestion } from "../../pdf/redaction-detection";
 import { exportRedactedPdf, redactionViewport } from "../../pdf/redaction.service";
 import { DownloadButton } from "../workspace/DownloadButton";
+import { useEditHistory } from "../workspace/editHistory";
+import { HistoryControls } from "../workspace/HistoryControls";
 import { DrawingSurface, rectStyle } from "./DrawingSurface";
 import type { DocumentToolProps } from "./EditOutput";
 import { PagePicker, PagePreview } from "./PagePreview";
@@ -16,9 +18,8 @@ type Mark = RedactionSuggestion & { id: number; pending: boolean };
 export function RedactTool({ source, editor }: DocumentToolProps) {
   const [page, setPage] = useState(0);
   const [readyPage, setReadyPage] = useState(-1);
-  const [marks, setMarks] = useState<Mark[]>([]);
+  const [{ marks, scanDone }, edit, history] = useEditHistory({ marks: [] as Mark[], scanDone: false });
   const [focused, setFocused] = useState<number>();
-  const [scanDone, setScanDone] = useState(false);
   const [operation, setOperation] = useState<"scan" | "export">("scan");
   const [progress, setProgress] = useState("");
   const [notice, setNotice] = useState("");
@@ -48,11 +49,16 @@ export function RedactTool({ source, editor }: DocumentToolProps) {
     setFocused(undefined);
   }
 
-  function updateMarks(update: (current: Mark[]) => Mark[]) {
-    setMarks(update);
+  function invalidateOutput() {
     setOutput(undefined);
     setNotice("");
     setError("");
+    setFocused(undefined);
+  }
+
+  function updateMarks(update: (current: Mark[]) => Mark[]) {
+    edit({ marks: update(marks), scanDone });
+    invalidateOutput();
   }
 
   function addArea(area: PageRect) {
@@ -96,9 +102,8 @@ export function RedactTool({ source, editor }: DocumentToolProps) {
         });
         signal.throwIfAborted();
         const suggestions = found.map((mark) => ({ ...mark, id: nextId.current++, pending: true }));
-        setMarks((current) => [...current, ...suggestions]);
+        edit({ marks: [...marks, ...suggestions], scanDone: true });
         if (suggestions.length) setOutput(undefined);
-        setScanDone(true);
         setNotice(suggestions.length ? `${suggestions.length} ${suggestions.length === 1 ? "suggestion" : "suggestions"} to review.`
           : "No suggestions found. Check every page yourself before sharing.");
       } else {
@@ -137,6 +142,7 @@ export function RedactTool({ source, editor }: DocumentToolProps) {
       <p className="panel-note">Draw a box over anything you want to remove. Black boxes are marked for removal. Check that each dashed suggestion covers the whole item before approving it.</p>
       <div className="document-toolbar">
         <Button type="button" variant="outline" disabled={busy || scanDone} onClick={() => void run("scan")}>Find sensitive info</Button>
+        <HistoryControls history={history} disabled={busy} onStep={invalidateOutput} />
         {progress && operation === "scan" && <Button type="button" variant="outline" onClick={() => active.current?.abort()}>Cancel scan</Button>}
         <p className="panel-note redaction-scan-note">
           Checks for emails, phone numbers, cards, Aadhaar and PAN, using English OCR on image-only pages. It can miss sensitive content.

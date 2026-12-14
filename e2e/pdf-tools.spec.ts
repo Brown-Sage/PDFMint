@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
 import { decodePDFRawStream, degrees, PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRawStream, rgb, StandardFonts } from "pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { pagePath, type Tool } from "../src/app/tools";
 
 type PageDimensions = [width: number, height: number, rotation: number];
 
@@ -19,8 +20,8 @@ async function samplePdf(name: string, dimensions: PageDimensions[]) {
 const report = await samplePdf("Report.pdf", [[200, 300, 0], [220, 320, 90], [230, 330, 0]]);
 const appendix = await samplePdf("Appendix.pdf", [[240, 160, 0]]);
 
-async function openTool(page: Page, tool: string, chooseLabel = "Choose a PDF") {
-  await page.goto(tool ? `./#${tool}` : "./");
+async function openTool(page: Page, tool: Tool | "", chooseLabel = "Choose a PDF") {
+  await page.goto(`./${pagePath(tool || null)}`);
   await expect(page.getByRole("button", { name: chooseLabel, exact: true })).toBeEnabled();
 }
 
@@ -276,6 +277,76 @@ test("crops only selected pages using their rotated visible coordinates", async 
   expect(output.getPageCount()).toBe(3);
 });
 
+test("replaces literal matches in selectable text, including rotated pages, and exports the current revision", async ({ page }) => {
+  const input = await PDFDocument.create();
+  const first = input.addPage([340, 260]);
+  first.drawText("Order A.1 and a.1", { x: 25, y: 200, size: 14 });
+  first.drawText("Also A01", { x: 25, y: 160, size: 14 });
+  const last = input.addPage([300, 240]);
+  last.drawText("A.1", { x: 40, y: 130, size: 12 });
+  last.setRotation(degrees(90));
+  await page.setViewportSize({ width: 375, height: 800 });
+  await openTool(page, "replace");
+  await page.getByLabel("Select PDF files").setInputFiles({
+    name: "Orders.pdf", mimeType: "application/pdf", buffer: Buffer.from(await input.save()),
+  });
+  const find = page.getByRole("searchbox", { name: "Find text" });
+  const replacement = page.getByLabel("Replace with");
+  const download = page.getByRole("button", { name: "Download edited PDF" });
+  await find.fill("A.1");
+  await expect(page.getByText("1 of 3 · Page 1")).toBeVisible();
+  await page.getByLabel("Match case").check();
+  await expect(page.getByText("1 of 2 · Page 1")).toBeVisible();
+  await page.getByRole("button", { name: "Next match" }).click();
+  await expect(page.getByText("2 of 2 · Page 2")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Preview of page 2" })).toBeVisible();
+  await replacement.fill("Order 99");
+  await page.getByRole("button", { name: "Replace", exact: true }).click();
+  await expect(download).toBeEnabled();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(download).toBeDisabled();
+  await expect(page.getByText("2 of 2 · Page 2")).toBeVisible();
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(download).toBeEnabled();
+  await page.getByLabel("Match case").uncheck();
+  await replacement.fill("$5");
+  await page.getByRole("button", { name: "Replace all" }).click();
+  await expect(page.getByText("No matches found.")).toBeVisible();
+  await expect(download).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  const { bytes } = await downloadFile(page, "Download edited PDF");
+  expect(await dimensions(bytes)).toEqual([[340, 260, 0], [300, 240, 90]]);
+  const task = getDocument({ data: new Uint8Array(bytes), useSystemFonts: true });
+  try {
+    const pdf = await task.promise;
+    const text = async (number: number) => (await (await pdf.getPage(number)).getTextContent()).items
+      .flatMap((item) => "str" in item ? [item.str] : []).join(" ");
+    expect(await text(1)).toMatch(/Order \$5 and \$5\s+Also A01/);
+    expect(await text(2)).toBe("Order 99");
+  } finally {
+    await task.destroy();
+  }
+  await find.fill("Order 99");
+  await replacement.fill("");
+  await page.getByRole("button", { name: "Replace", exact: true }).click();
+  const deleted = await downloadFile(page, "Download edited PDF");
+  const check = getDocument({ data: new Uint8Array(deleted.bytes) });
+  try {
+    const lastPage = await (await check.promise).getPage(2);
+    expect((await lastPage.getTextContent()).items).toEqual([]);
+  } finally {
+    await check.destroy();
+  }
+});
+
+test("does not offer replacement on image-only PDFs", async ({ page }) => {
+  await openTool(page, "replace");
+  await page.getByLabel("Select PDF files").setInputFiles(appendix);
+  await expect(page.getByText(/No editable text found/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Replace all" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Download edited PDF" })).toBeDisabled();
+});
+
 test("writes real highlight, text note, and ink annotations", async ({ page }) => {
   await openTool(page, "annotate");
   await page.getByLabel("Select PDF files").setInputFiles(report);
@@ -294,6 +365,10 @@ test("writes real highlight, text note, and ink annotations", async ({ page }) =
   await markup.selectOption("note");
   await page.getByRole("textbox", { name: "Note text" }).fill("Check this paragraph.");
   await page.getByRole("button", { name: "Place note on page 1" }).press("Enter");
+  await page.keyboard.press("Control+z");
+  await expect(page.getByText("Check this paragraph.")).toHaveCount(0);
+  await page.keyboard.press("Control+Shift+z");
+  await expect(page.getByRole("list", { name: "Notes on page 1" })).toContainText("Check this paragraph.");
   await markup.selectOption("ink");
   await draw();
   const { bytes } = await downloadFile(page, "Download annotated PDF");
@@ -360,6 +435,10 @@ test("fills interactive fields and stamps a drawn signature on the chosen page",
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Use signature" }).click();
   await expect(page.getByAltText("Signature placement")).toBeVisible();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByAltText("Signature placement")).toHaveCount(0);
+  await expect(page.getByLabel("Approved", { exact: true })).toBeChecked();
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
   const { bytes } = await downloadFile(page, "Download filled PDF");
   const output = await PDFDocument.load(bytes);
   expect(output.getForm().getTextField("Full name").getText()).toBe("Casey Taylor");
@@ -418,10 +497,14 @@ test("organizes PDFs offline, then exports the edited order and rotation after u
   await expect(page.getByRole("button", { name: "Download PDF · 3 pages" })).toBeEnabled();
   await page.getByRole("button", { name: "Undo" }).click();
 
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(page.getByRole("button", { name: "Download PDF · 3 pages" })).toBeEnabled();
+  await page.getByRole("button", { name: "Undo" }).click();
   const cards = page.locator(".page-card");
   await cards.nth(1).scrollIntoViewIfNeeded();
   await cards.nth(3).locator("[draggable]").dragTo(cards.nth(1), { steps: 12 });
   await expect(cards.nth(1).getByRole("checkbox", { name: "Select page 2 of Report.pdf" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Redo" })).toBeDisabled();
   await page.getByRole("button", { name: "Undo" }).click();
 
   const { name, bytes } = await downloadFile(page, "Download PDF · 4 pages");
@@ -500,6 +583,9 @@ test("merges complete files in the chosen source order", async ({ page }) => {
   }]);
   await expect(page.getByRole("alert")).toContainText("Broken.pdf");
   await page.getByRole("button", { name: "Move Appendix.pdf up" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: "Move Appendix.pdf up" })).toBeEnabled();
+  await page.getByRole("button", { name: "Redo" }).click();
   const { name, bytes } = await downloadFile(page, "Merge & download · 4 pages");
   expect(name).toBe("merged.pdf");
   expect((await dimensions(bytes)).map(([width]) => width)).toEqual([240, 200, 220, 230]);

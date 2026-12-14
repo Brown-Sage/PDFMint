@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { ToolIcon } from "../../app/ToolIcon";
 import { tools, type Tool } from "../../app/tools";
@@ -8,7 +8,7 @@ export function ToolFrame({ tool, children }: { tool: Tool; children: ReactNode 
   return (
     <main className="shell workspace" data-tool={tool}>
       <nav className="breadcrumbs" aria-label="Breadcrumb">
-        <a href="#">PDF tools</a>
+        <a href="./"><ArrowLeft size={15} aria-hidden="true" /> PDF tools</a>
         <ChevronRight size={15} aria-hidden="true" />
         <span aria-current="page">{title}</span>
       </nav>

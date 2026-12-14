@@ -1,77 +1,84 @@
 @import "tailwindcss";
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
+@import "@heroui/styles/themes/default" layer(theme);
+@import "@heroui/styles/base" layer(base);
+@import "@heroui/styles/components/button.css" layer(components);
+@import "@heroui/styles/components/input.css" layer(components);
+@import "@heroui/styles/components/card.css" layer(components);
+@import "@heroui/styles/components/chip.css" layer(components);
+@import "@heroui/styles/components/slider.css" layer(components);
 
-@custom-variant dark (&:is(.dark *));
-
-@theme inline {
-  --font-sans: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--border);
-  --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --animate-shine: shine var(--duration) infinite linear;
-
-  @keyframes shine {
-    0%, 100% {
-      background-position: 0% 0%;
-    }
-
-    50% {
-      background-position: 100% 100%;
-    }
-  }
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Manrope Variable", var(--font-sans);
 }
 
 :root {
   color-scheme: light;
-  --background: #f5f3ef;
-  --foreground: #25221f;
-  --card: #fffefa;
-  --primary: #ac3520;
-  --primary-foreground: #fff;
-  --secondary: #eee9e2;
-  --secondary-foreground: #39332e;
-  --muted: #efebe5;
-  --muted-foreground: #5d554f;
-  --accent: #f4e7de;
-  --accent-foreground: #38271f;
-  --destructive: #ad3044;
-  --border: #d5cfc5;
-  --ring: #ac3520;
-  --radius: 8px;
+  --background: #f7f9fc;
+  --foreground: #18233b;
+  --surface: #fff;
+  --muted: #586781;
+  --default: #eef2fa;
+  --border: #dfe5f0;
+  --soft-border: #e7ecf5;
+  --primary: #3159d9;
+  --accent: #325af0;
+  --accent-hover: #244ad6;
+  --accent-foreground: white;
+  --tint: #eaf0ff;
+  --surface-alt: #f6f8fd;
+  --canvas: #edf1f8;
+  --drop-border: #afbfeb;
+  --panel-shadow: 0 2px 4px #25376104, 0 6px 18px #263f7705;
+  --error-ink: #b32746;
+  --error-surface: #fff2f5;
+  --error-border: #f5c8d5;
+  --radius: 16px;
+  --field-radius: 10px;
+  --field-border-width: 1px;
+  --field-shadow: none;
+  --field-border: var(--border);
+  --field-background: var(--surface);
+  --field-foreground: var(--foreground);
+  --field-placeholder: var(--muted);
+  --focus: var(--accent);
+  --ring: var(--primary);
+  --card: var(--surface);
+  --muted-foreground: var(--muted);
+  --primary-foreground: var(--accent-foreground);
+  --green-ink: #087963;
+  --banner: linear-gradient(110deg, #eaf2ff 5%, #e8efff 47%, #dce6ff 78%, #e9e4ff);
 }
 
 :root.dark {
   color-scheme: dark;
-  --background: #191817;
-  --foreground: #f1ece6;
-  --card: #242220;
-  --primary: #f4967f;
-  --primary-foreground: #291811;
-  --secondary: #37332f;
-  --secondary-foreground: #ece3db;
-  --muted: #2e2a27;
-  --muted-foreground: #c0b7ae;
-  --accent: #3b2c26;
-  --accent-foreground: #f2dfd4;
-  --destructive: #ae3c53;
-  --border: #4b4440;
-  --ring: #f4967f;
+  --background: #10131c;
+  --foreground: #f2f5ff;
+  --surface: #191f2d;
+  --muted: #acb8d0;
+  --default: #29324a;
+  --border: #303b51;
+  --soft-border: #283249;
+  --primary: #99b6ff;
+  --accent: #4164ef;
+  --accent-hover: #5576ff;
+  --tint: #263558;
+  --surface-alt: #20283a;
+  --canvas: #111724;
+  --drop-border: #516794;
+  --panel-shadow: 0 3px 12px #04091822;
+  --error-ink: #ffb6c7;
+  --error-surface: #3d2535;
+  --error-border: #653e52;
+  --green-ink: #6de2c5;
+  --banner: linear-gradient(110deg, #1d2a47, #1e2d51 55%, #253865 82%, #322e5a);
+}
+
+/* HeroUI opts the document out of view transitions unless an effect is active. */
+:root[data-theme-reveal] {
+  view-transition-name: root;
 }
 
 :root[data-theme-reveal] * {

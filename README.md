@@ -17,6 +17,7 @@ A browser-based PDF workspace. Documents are processed on your device.
 | **Add page numbers** | Preview and number all or selected pages with a starting number and placement of your choice. |
 | **Fill and sign** | Fill standard interactive PDF form fields and place a visible typed or drawn signature. |
 | **Annotate PDF** | Add highlights, notes, and freehand ink as PDF annotations. |
+| **Find and replace text** | Search visible PDF text blocks and replace one match or all matches. Preview the edited copy before saving. |
 | **Edit bookmarks** | Add, rename, retarget, nest, and remove bookmarks in the PDF outline. |
 | **Remove metadata** | Inspect document properties and export a copy without the document info and XMP metadata. |
 | **Redact PDF** | Mark areas manually or review local suggestions for email addresses, phone numbers, card numbers, Aadhaar, and PAN. Suggestions use English OCR on pages without selectable text and can miss sensitive content. Check every page before sharing. |
@@ -39,6 +40,10 @@ Choose or drop files on the home screen to start a new session in **Organize PDF
 
 For tools that produce a single PDF, select a destination in **Continue in…** to open the result in another tool without downloading it first.
 
+Use **Undo** and **Redo** for page edits, merge order, split and extract ranges, crops, form and signature changes, annotations, bookmarks, redaction marks, stamps, and text replacements. Outside input fields, use Ctrl/⌘+Z to undo and Ctrl/⌘+Shift+Z to redo. History holds up to 50 edits per tool. Adding or closing files is not undoable.
+
+**Find and replace text** loads PDFium locally and edits the original text objects in a copy. Matches must fit within a single visible text block. Scanned images, hidden OCR layers, nested graphics, and signed documents are not supported. Some embedded fonts have only a subset of characters. Longer replacements are squeezed to fit; check the preview. Use **Redact PDF**, not replacement, to remove sensitive content.
+
 Redaction builds a new PDF from masked page images, rather than covering the source with removable shapes. Every page in the redacted copy is image-only, so it has no selectable text, interactive features, attachments, or original file metadata. Unmarked content that is visible on the page is retained. The original PDF is unchanged.
 
 To try the production build locally:
@@ -48,7 +53,17 @@ npm run build
 npm run preview
 ```
 
-The `dist/` directory is ready for a static web host, including sites served from a subdirectory. GitHub Actions verifies each build and publishes default-branch builds to GitHub Pages.
+The `dist/` directory contains the home page and one page for each tool. Publish it to a static host that serves `index.html` for directory URLs such as `/merge/` and redirects slashless directory URLs to the trailing-slash version. No server-side rendering or SPA rewrite is required.
+
+Set `SITE_URL` to the public HTTP(S) URL, including any deployment subdirectory, to set the canonical links, social previews, and sitemap for that deployment:
+
+```sh
+SITE_URL=https://example.com/pdf-workbench/ npm run build
+```
+
+Leave it unset or empty to use `https://brown-sage.github.io/pdf-workbench/`. GitHub Actions reads the `SITE_URL` repository variable, verifies each build, and publishes default-branch builds to GitHub Pages.
+
+The build emits `sitemap.xml` and `robots.txt`. Crawlers look for `robots.txt` only at the origin root (`https://example.com/robots.txt`), not in a project subdirectory. For a subdirectory deployment such as a GitHub Pages project site, list the project's absolute sitemap URL in the origin's `robots.txt` if you control it, or submit the sitemap directly to the search engine.
 
 ## Checks
 

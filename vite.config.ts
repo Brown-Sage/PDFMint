@@ -3,9 +3,13 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
+import { resolveSiteUrl, staticPages } from "./build/static-pages.ts";
+
+const siteUrl = resolveSiteUrl(process.env.SITE_URL);
 
 export default defineConfig({
   base: "./",
+  define: { __SITE_URL__: JSON.stringify(siteUrl) },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
@@ -27,6 +31,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    staticPages(siteUrl),
     viteStaticCopy({
       targets: [
         {
@@ -40,8 +45,23 @@ export default defineConfig({
           rename: { stripBase: 2 },
         },
         {
-          src: "node_modules/@fontsource-variable/ibm-plex-sans/LICENSE",
-          dest: "licenses/ibm-plex-sans",
+          src: "node_modules/@embedpdf/pdfium/{LICENSE,LICENSE.pdfium}",
+          dest: "licenses/pdfium",
+          rename: { stripBase: true },
+        },
+        {
+          src: "node_modules/@fontsource-variable/inter/LICENSE",
+          dest: "licenses/inter",
+          rename: { stripBase: true },
+        },
+        {
+          src: "node_modules/@fontsource-variable/manrope/LICENSE",
+          dest: "licenses/manrope",
+          rename: { stripBase: true },
+        },
+        {
+          src: "node_modules/@heroui/react/LICENSE",
+          dest: "licenses/heroui",
           rename: { stripBase: true },
         },
         {

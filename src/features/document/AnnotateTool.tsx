@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { rectangle, type PageRect, type Point } from "../../pdf/page-geometry";
 import type { Annotation } from "../../pdf/pdf-annotations";
+import { useEditHistory } from "../workspace/editHistory";
+import { HistoryControls } from "../workspace/HistoryControls";
 import { DrawingSurface, InkPreview, rectStyle } from "./DrawingSurface";
 import { EditOutput, type DocumentToolProps } from "./EditOutput";
 import { PagePicker, PagePreview } from "./PagePreview";
@@ -19,7 +21,7 @@ export function AnnotateTool({ source, editor }: DocumentToolProps) {
   const [page, setPage] = useState(0);
   const [mode, setMode] = useState<keyof typeof descriptions>("highlight");
   const [text, setText] = useState("");
-  const [annotations, setAnnotations] = useState<Annotation[]>([]);
+  const [annotations, setAnnotations, history] = useEditHistory<Annotation[]>([]);
   const [selection, setSelection] = useState<PageRect[]>([]);
   const disabled = editor.job !== null;
   const onPage = annotations.filter((annotation) => annotation.page === page);
@@ -67,8 +69,7 @@ export function AnnotateTool({ source, editor }: DocumentToolProps) {
           addHighlight(selection);
           window.getSelection()?.removeAllRanges();
         }}>Highlight selection</Button>}
-        <Button type="button" variant="outline" disabled={disabled || !annotations.length}
-          onClick={() => setAnnotations((marks) => marks.slice(0, -1))}>Undo last mark</Button>
+        <HistoryControls history={history} disabled={disabled} />
         <span className="panel-note">{annotations.length} {annotations.length === 1 ? "mark" : "marks"}</span>
       </div>
       <p className="panel-note">{descriptions[mode]}</p>

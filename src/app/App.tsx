@@ -1,37 +1,77 @@
-import { Files, ShieldCheck } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Card } from "@/components/ui/card";
+import { ArrowUpRight, Layers, LockKeyhole, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Card } from "@heroui/react/card";
+import { Chip } from "@heroui/react/chip";
 import { CompressTool } from "../features/compress/CompressTool";
 import { PdfDropZone } from "../features/workspace/PdfDropZone";
 import { ImagesToPdfTool } from "../features/images/ImagesToPdfTool";
 import { PasswordTool } from "../features/password/PasswordTool";
 import { ToolWorkspace } from "../features/workspace/ToolWorkspace";
 import { usePdfWorkspace } from "../features/workspace/usePdfWorkspace";
+import { applyPageMetadata } from "./seo";
 import { ThemeToggle } from "./ThemeToggle";
 import { ToolDirectory } from "./ToolDirectory";
-import { currentTool, tools, type Tool } from "./tools";
+import { currentTool, pagePath, toolForUrl, tools, type Tool } from "./tools";
+
+function pageUrl(tool: Tool | null) {
+  return new URL(`./${pagePath(tool)}`, document.baseURI);
+}
 
 export function App() {
   const [tool, setTool] = useState(currentTool);
   const [handoff, setHandoff] = useState<{ tool: Tool; file: File } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const selectPage = useCallback((next: Tool | null, url?: URL) => {
+    if (url && url.href !== window.location.href) window.history.pushState(null, "", url);
+    setTool(next);
+    setHandoff((pending) => pending?.tool === next ? pending : null);
+  }, []);
   const editor = usePdfWorkspace(sendTo);
 
   function sendTo(tool: Tool, file: File) {
+    selectPage(tool, pageUrl(tool));
     setHandoff({ tool, file });
-    window.location.hash = tool;
-    setTool(tool);
   }
 
   useEffect(() => {
-    const onHashChange = () => {
-      const next = currentTool();
-      setTool(next);
-      setHandoff((pending) => pending?.tool === next ? pending : null);
+    function syncLocation() {
+      const url = new URL(window.location.href);
+      const next = currentTool(url);
+      if (next && url.hash && toolForUrl(url) === null) {
+        const cleanUrl = pageUrl(next);
+        cleanUrl.search = url.search;
+        window.history.replaceState(window.history.state, "", cleanUrl);
+      }
+      selectPage(next);
+    }
+
+    function followLink(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download")) return;
+      const target = link.getAttribute("target") ?? document.querySelector("base[target]")?.getAttribute("target");
+      if ((target && target.toLowerCase() !== "_self") || link.href.includes("#")) return;
+
+      const url = new URL(link.href);
+      const next = toolForUrl(url);
+      if (next === undefined) return;
+
+      event.preventDefault();
+      selectPage(next, url);
+    }
+
+    syncLocation();
+    window.addEventListener("popstate", syncLocation);
+    window.addEventListener("hashchange", syncLocation);
+    document.addEventListener("click", followLink);
+    return () => {
+      window.removeEventListener("popstate", syncLocation);
+      window.removeEventListener("hashchange", syncLocation);
+      document.removeEventListener("click", followLink);
     };
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
+  }, [selectPage]);
+
+  useEffect(() => { applyPageMetadata(tool); }, [tool]);
 
   useEffect(() => {
     if (!handoff || handoff.tool !== tool || tool === "protect" || tool === "unlock" || tool === "compress"
@@ -45,8 +85,7 @@ export function App() {
     if (tool) {
       void editor.addFiles(files);
     } else {
-      window.location.hash = "organize";
-      setTool("organize");
+      selectPage("organize", pageUrl("organize"));
       void editor.addFiles(files, "replace");
     }
   }
@@ -65,12 +104,12 @@ export function App() {
     <>
       <header className="site-header">
         <div className="shell header-inner">
-          <a className="brand" href="#">
-            <span className="brand-mark"><Files size={19} aria-hidden="true" /></span>
-            <span>PDF Workbench</span>
+          <a className="brand" href="./">
+            <span className="brand-mark"><Layers size={19} aria-hidden="true" /></span>
+            <span>PDF <strong>Workbench</strong></span>
           </a>
           <nav className="site-nav" aria-label="Main navigation">
-            <a href="#" aria-current={!tool ? "page" : undefined}>All tools</a>
+            <a href="./" aria-current={!tool ? "page" : undefined}>All tools</a>
           </nav>
           <ThemeToggle />
         </div>
@@ -90,46 +129,28 @@ export function App() {
       />
       {!tool ? (
         <main className="shell home">
-          <div className="page-heading">
-            <div>
-              <h1>PDF tools</h1>
-              <p>Organize pages, convert files, and protect PDFs right in your browser.</p>
+          <section className="home-hero" aria-labelledby="home-title">
+            <div className="hero-copy">
+              <Chip className="hero-kicker" variant="soft" color="accent" size="sm">
+                <ShieldCheck size={15} aria-hidden="true" /> Private by design
+              </Chip>
+              <h1 id="home-title">A better way to <span>work with PDFs.</span></h1>
+              <p>Edit, organize, and convert your PDFs right in your browser. No accounts. No uploads.</p>
             </div>
-            <div className="privacy-note">
-              <ShieldCheck size={21} aria-hidden="true" />
-              <div>
-                <strong>Files stay on your device</strong>
-                <p>PDFs are processed in your browser and never uploaded.</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="home-layout">
-            <div className="home-sidebar">
-              <section aria-labelledby="open-title">
-                <Card className="home-panel intake-panel">
-                  <div className="home-panel-heading">
-                    <h2 id="open-title">Open files</h2>
-                    <span>PDF only</span>
-                  </div>
-                  <div className="home-upload">
-                    <PdfDropZone
-                      disabled={editor.engine !== "ready" || editor.job !== null}
-                      status={importStatus}
-                      onChoose={chooseFiles}
-                      onDrop={startImport}
-                    />
-                  </div>
-                  <p className="home-panel-note">Starts fresh in <strong>Organize PDF</strong>.</p>
-                </Card>
-              </section>
-            </div>
-
-            <ToolDirectory />
-          </div>
+            <Card className="intake-panel">
+              <PdfDropZone
+                disabled={editor.engine !== "ready" || editor.job !== null}
+                status={importStatus}
+                onChoose={chooseFiles}
+                onDrop={startImport}
+              />
+              <p className="home-panel-note"><LockKeyhole size={13} aria-hidden="true" /> Files open locally in Organize PDF</p>
+            </Card>
+          </section>
+          <ToolDirectory />
           <footer className="home-footer">
-            <span>PDF Workbench</span>
-            <a href="https://github.com/Brown-Sage/pdf-workbench">Source on GitHub</a>
+            <span>PDF Workbench <span aria-hidden="true">·</span> Built for local work</span>
+            <a href="https://github.com/Brown-Sage/pdf-workbench">Source on GitHub <ArrowUpRight size={15} aria-hidden="true" /></a>
           </footer>
         </main>
       ) : tool === "images-to-pdf" ? (

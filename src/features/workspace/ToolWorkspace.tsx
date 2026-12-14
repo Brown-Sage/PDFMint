@@ -11,6 +11,7 @@ import { MetadataTool } from "../document/MetadataTool";
 import { OcrTool } from "../document/OcrTool";
 import { PdfToTextTool } from "../document/PdfToTextTool";
 import { RedactTool } from "../document/RedactTool";
+import { ReplaceTool } from "../document/ReplaceTool";
 import { PdfToImagesTool } from "../images/PdfToImagesTool";
 import { MergeTool } from "../merge/MergeTool";
 import { OrganizeTool } from "../organize/OrganizeTool";
@@ -40,12 +41,12 @@ export function ToolWorkspace({ tool, editor, importStatus, onChoose }: ToolWork
       {errors.length > 0 && (
         <div className="error-panel" role="alert">
           <ul>{errors.map((error, index) => <li key={index}>{error}</li>)}</ul>
-          {(tool === "ocr" || tool === "redact") && lockedFile && (
+          {(tool === "ocr" || tool === "redact" || tool === "replace") && lockedFile && (
             <Button variant="outline" type="button" onClick={() => editor.unlock(lockedFile)}>Unlock PDF</Button>
           )}
         </div>
       )}
-      <p className="job-status" role="status">
+      <p className="job-status workspace-status" role="status">
         {job === "importing" ? "Reading PDFs…" : job === "exporting" ? "Preparing your download…" : notice}
       </p>
 
@@ -81,6 +82,7 @@ export function ToolWorkspace({ tool, editor, importStatus, onChoose }: ToolWork
               {tool === "pdf-to-text" && <PdfToTextTool key={source.id} source={source} editor={editor} />}
               {tool === "ocr" && <OcrTool key={source.id} source={source} editor={editor} />}
               {tool === "redact" && <RedactTool key={source.id} source={source} editor={editor} />}
+              {tool === "replace" && <ReplaceTool key={source.id} source={source} editor={editor} />}
               {tool === "crop" && <CropTool key={source.id} source={source} editor={editor} />}
               {tool === "annotate" && <AnnotateTool key={source.id} source={source} editor={editor} />}
               {tool === "bookmarks" && <BookmarksTool key={source.id} source={source} editor={editor} />}

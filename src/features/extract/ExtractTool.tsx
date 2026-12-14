@@ -1,8 +1,9 @@
-import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { createPagePlan, planPage } from "../../pdf/page-plan";
 import { formatSelection, parseSelection } from "../../pdf/page-ranges";
 import { DownloadButton, pageCountLabel } from "../workspace/DownloadButton";
+import { useEditHistory } from "../workspace/editHistory";
+import { HistoryControls } from "../workspace/HistoryControls";
 import { PageGrid } from "../workspace/PageGrid";
 import type { PdfWorkspace, PreviewSource } from "../workspace/usePdfWorkspace";
 
@@ -12,7 +13,7 @@ interface ExtractToolProps {
 }
 
 export function ExtractTool({ editor, source }: ExtractToolProps) {
-  const [text, setText] = useState("");
+  const [text, setText, history] = useEditHistory("");
   const pages = createPagePlan([source]);
   let indices: number[] = [];
   let error = "";
@@ -54,12 +55,13 @@ export function ExtractTool({ editor, source }: ExtractToolProps) {
           disabled={locked}
           aria-invalid={Boolean(error)}
           aria-describedby="extract-range-info"
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => setText(event.target.value, "ranges")}
         />
         <p id="extract-range-info" className={error ? "field-error" : "panel-note"}>
           {error || "Select thumbnails or enter ranges separated by commas. Pages export in source order."}
         </p>
       </div>
+      <HistoryControls history={history} disabled={locked} />
       <PageGrid pages={pages} sources={[source]} selected={selected} disabled={locked} onToggle={togglePage} />
     </>
   );

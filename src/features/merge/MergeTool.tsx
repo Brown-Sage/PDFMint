@@ -1,5 +1,7 @@
+import { pagePath } from "../../app/tools";
 import { createPagePlan } from "../../pdf/page-plan";
 import { DownloadButton, pageCountLabel } from "../workspace/DownloadButton";
+import { HistoryControls } from "../workspace/HistoryControls";
 import { PageGrid } from "../workspace/PageGrid";
 import type { PdfWorkspace } from "../workspace/usePdfWorkspace";
 
@@ -19,8 +21,9 @@ export function MergeTool({ editor }: { editor: PdfWorkspace }) {
         />
       </div>
       <p className="panel-note">
-        Move source files to change their order, or <a href="#organize">open the organizer</a> to edit individual pages.
+        Move source files to change their order, or <a href={`./${pagePath("organize")}`}>open the organizer</a> to edit individual pages.
       </p>
+      <HistoryControls history={editor.fileHistory} disabled={job !== null} />
       <PageGrid pages={pages} sources={sources} />
     </section>
   );

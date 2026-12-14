@@ -156,6 +156,11 @@ test("reviews text and OCR suggestions without applying rejected matches", async
   const apply = page.getByRole("button", { name: "Apply redactions" });
   await expect(apply).toBeDisabled();
   await reviews.nth(1).getByRole("button", { name: "Reject" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(reviews).toHaveCount(3);
+  await expect(apply).toBeDisabled();
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(reviews).toHaveCount(2);
   await reviews.nth(1).getByRole("button", { name: /Show Email .* on page 2/ }).click();
   await expect(page.getByRole("group", { name: "Draw a redaction area on page 2" })).toBeVisible();
   await reviews.nth(1).getByRole("button", { name: "Approve" }).click();
@@ -196,6 +201,11 @@ test("rejects out-of-bounds coordinate marks and invalidates stale exports", asy
   await apply.click();
   const download = page.getByRole("button", { name: "Download redacted PDF" });
   await expect(download).toBeEnabled();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(download).toHaveCount(0);
+  await expect(apply).toBeDisabled();
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(apply).toBeEnabled();
   await page.getByRole("button", { name: "Remove mark" }).click();
   await expect(download).toHaveCount(0);
   await expect(apply).toBeDisabled();

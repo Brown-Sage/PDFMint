@@ -1,4 +1,3 @@
-import { Checkbox } from "@/components/ui/checkbox";
 import type { PlannedPage } from "../../pdf/page-plan";
 import { allowItemDrop, DragHandle, readDraggedItem } from "./DragHandle";
 import { PdfThumbnail } from "./PdfThumbnail";
@@ -34,11 +33,11 @@ export function PageGrid({ pages, sources, selected, disabled, onToggle, onMove 
             {(onToggle || onMove) && (
               <div className="page-controls">
                 {onToggle && (
-                  <Checkbox
+                  <input type="checkbox" data-slot="checkbox"
                     aria-label={`Select page ${pageIndex + 1} of ${source.file.name}`}
                     checked={selected?.has(id) ?? false}
                     disabled={disabled}
-                    onCheckedChange={() => onToggle(id)}
+                    onChange={() => onToggle(id)}
                   />
                 )}
                 {onMove && !disabled && <DragHandle id={id} />}

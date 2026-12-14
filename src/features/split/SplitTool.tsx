@@ -1,11 +1,13 @@
 import { Plus, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Tool } from "../../app/tools";
 import { createPagePlan, planPage } from "../../pdf/page-plan";
 import { parseRange, rangeIndices } from "../../pdf/page-ranges";
 import { DownloadButton } from "../workspace/DownloadButton";
+import { useEditHistory } from "../workspace/editHistory";
+import { HistoryControls } from "../workspace/HistoryControls";
 import { PageGrid } from "../workspace/PageGrid";
 import type { PdfWorkspace, PreviewSource } from "../workspace/usePdfWorkspace";
 
@@ -15,7 +17,7 @@ interface SplitToolProps {
 }
 
 export function SplitTool({ editor, source }: SplitToolProps) {
-  const [ranges, setRanges] = useState([{ id: 1, text: "" }]);
+  const [ranges, setRanges, history] = useEditHistory([{ id: 1, text: "" }]);
   const lastId = useRef(1);
   const locked = editor.job !== null;
   const validated = ranges.map(({ text }) => {
@@ -70,7 +72,7 @@ export function SplitTool({ editor, source }: SplitToolProps) {
                 aria-describedby={`split-range-info-${id}`}
                 onChange={(event) => {
                   const value = event.target.value;
-                  setRanges((current) => current.map((item) => item.id === id ? { id, text: value } : item));
+                  setRanges((current) => current.map((item) => item.id === id ? { id, text: value } : item), String(id));
                 }}
               />
               <Button variant="ghost" size="icon" type="button" disabled={locked || ranges.length === 1}
@@ -91,6 +93,7 @@ export function SplitTool({ editor, source }: SplitToolProps) {
       }}>
         <Plus size={16} aria-hidden="true" /> Add range
       </Button>
+      <HistoryControls history={history} disabled={locked} />
       <h3 className="preview-title">Source pages</h3>
       <PageGrid pages={createPagePlan([source])} sources={[source]} />
     </>

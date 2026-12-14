@@ -1,15 +1,15 @@
-import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { exportStamp } from "../../pdf/export-client";
 import type { PdfStamp } from "../../pdf/stamp.service";
 import { DownloadButton } from "../workspace/DownloadButton";
+import { useEditHistory } from "../workspace/editHistory";
+import { HistoryControls } from "../workspace/HistoryControls";
 import type { PdfWorkspace, PreviewSource } from "../workspace/usePdfWorkspace";
 import { StampPreview } from "./StampPreview";
 
 export function WatermarkTool({ source, editor }: { source: PreviewSource; editor: PdfWorkspace }) {
-  const [text, setText] = useState("");
-  const [opacity, setOpacity] = useState(30);
+  const [{ text, opacity }, edit, history] = useEditHistory({ text: "", opacity: 30 });
   const locked = editor.job !== null;
   const stamp: PdfStamp | null = text.trim() ? { kind: "watermark", text: text.trim(), opacity: opacity / 100 } : null;
 
@@ -29,14 +29,15 @@ export function WatermarkTool({ source, editor }: { source: PreviewSource; edito
         <label className="inline-field">
           Watermark text
           <Input className="w-48" value={text} maxLength={80} disabled={locked} placeholder="e.g. DRAFT"
-            onChange={(event) => setText(event.target.value)} />
+            onChange={(event) => edit({ text: event.target.value, opacity }, "text")} />
         </label>
         <div className="inline-field">
           Opacity
-          <Slider className="w-24" min={10} max={90} step={5} value={[opacity]} disabled={locked}
-            aria-label="Opacity" aria-valuetext={`${opacity}%`} onValueChange={([value]) => setOpacity(value)} />
+          <Slider className="w-28" min={10} max={90} step={5} value={opacity} disabled={locked}
+            aria-label="Opacity" onValueChange={(value) => edit({ text, opacity: value }, "opacity")} />
           <span>{opacity}%</span>
         </div>
+        <HistoryControls history={history} disabled={locked} />
       </div>
       <p className="panel-note">Places a diagonal text watermark on every page. Supports Latin text and common punctuation.</p>
       <StampPreview key={JSON.stringify(stamp)} file={source.file} stamp={stamp} page={0} disabled={locked} />

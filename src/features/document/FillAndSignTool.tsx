@@ -6,6 +6,8 @@ import { inspectForm } from "../../pdf/export-client";
 import type { PageRect, Point } from "../../pdf/page-geometry";
 import type { SignaturePlacement } from "../../pdf/pdf-edit.service";
 import type { FieldValue, FormField } from "../../pdf/pdf-forms";
+import { useEditHistory } from "../workspace/editHistory";
+import { HistoryControls } from "../workspace/HistoryControls";
 import { DrawingSurface, rectStyle } from "./DrawingSurface";
 import { EditOutput, type DocumentToolProps } from "./EditOutput";
 import { PagePicker, PagePreview } from "./PagePreview";
@@ -52,8 +54,10 @@ function FieldControl({ field, value, disabled, onChange }: {
 
 export function FillAndSignTool({ source, editor }: DocumentToolProps) {
   const { details, failed } = useDocumentDetails(source.file, inspectForm);
-  const [changes, setChanges] = useState(new Map<string, FieldValue>());
-  const [signature, setSignature] = useState<SignaturePlacement>();
+  const [{ changes, signature }, edit, history] = useEditHistory({
+    changes: new Map<string, FieldValue>(), signature: undefined as SignaturePlacement | undefined,
+  });
+  const setSignature = (signature?: SignaturePlacement) => edit({ changes, signature });
   const [page, setPage] = useState(0);
   const disabled = editor.job !== null;
 
@@ -61,6 +65,7 @@ export function FillAndSignTool({ source, editor }: DocumentToolProps) {
     <>
       <EditOutput title="Form and signature" label="Download filled PDF" name="filled.pdf" source={source} editor={editor}
         edit={changes.size || signature ? { kind: "fill-and-sign", changes: [...changes], signature } : null} />
+      <HistoryControls history={history} disabled={disabled} />
       <h3 className="preview-title">Form fields</h3>
       {failed ? <p className="panel-note" role="status">Could not read the form fields. You can still add a visible signature.</p>
         : !details ? <p className="job-status" role="status">Reading form fields…</p>
@@ -72,12 +77,12 @@ export function FillAndSignTool({ source, editor }: DocumentToolProps) {
                 <label key={field.name} className={field.kind === "checkbox" ? "document-checkbox" : undefined}>
                   <span>{field.name}{field.readOnly ? " (read-only)" : ""}</span>
                   <FieldControl field={field} value={changes.get(field.name) ?? field.value} disabled={disabled || field.readOnly}
-                    onChange={(value) => setChanges((current) => {
-                      const next = new Map(current);
+                    onChange={(value) => {
+                      const next = new Map(changes);
                       if (JSON.stringify(value) === JSON.stringify(field.value)) next.delete(field.name);
                       else next.set(field.name, value);
-                      return next;
-                    })} />
+                      edit({ changes: next, signature }, field.kind === "text" ? field.name : undefined);
+                    }} />
                 </label>
               ))}
             </div>
