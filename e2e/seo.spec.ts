@@ -21,12 +21,27 @@ test.describe("static discovery", () => {
     const titles = new Set([await page.title()]);
     const descriptions = new Set([await page.locator(description).getAttribute("content")]);
     const canonicalUrls = [homepageCanonical];
+    const guides = new Set<string>();
     for (const url of urls) {
       expect(url.startsWith(homepageUrl)).toBe(true);
       expect(url).toMatch(/\/[a-z0-9-]+\/$/);
       const response = await page.goto(url);
       expect(response?.status()).toBe(200);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const howTo = page.getByRole("heading", { level: 2, name: /^How to / });
+      await expect(howTo).toBeVisible();
+      guides.add(await howTo.innerText());
+      await expect(page.locator("main ol > li")).toHaveCount(3);
+      await expect(page.locator("details > summary")).toHaveCount(2);
+      await page.locator("details > summary").first().click();
+      await expect(page.locator("details[open]")).toHaveCount(1);
+      const related = await page.getByRole("navigation", { name: "Related tools" }).getByRole("link")
+        .evaluateAll((links: HTMLAnchorElement[]) => links.map((link) => link.href));
+      expect(new Set(related).size).toBe(3);
+      for (const href of related) {
+        expect(href).not.toBe(url);
+        expect(urls).toContain(href);
+      }
       const expected = new URL(url.slice(homepageUrl.length), homepageCanonical).href;
       await expect(page.locator(canonical)).toHaveAttribute("href", expected);
       await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", expected);
@@ -37,6 +52,7 @@ test.describe("static discovery", () => {
       expect(summary).toBeTruthy();
       descriptions.add(summary);
     }
+    expect(guides.size).toBe(urls.length);
     expect(titles.size).toBe(21);
     expect(descriptions.size).toBe(21);
 
@@ -53,6 +69,26 @@ test.describe("static discovery", () => {
     const preview = await request.get(new URL("social-card.png", homepageUrl).href);
     expect(preview.headers()["content-type"]).toContain("image/png");
   });
+});
+
+test("keyboard users can read a FAQ and follow a related tool on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("./merge-pdf/");
+  await expect(page.getByRole("button", { name: "Choose PDFs", exact: true })).toBeEnabled();
+  const question = page.locator("details > summary").first();
+  await question.press("Enter");
+  await expect(page.locator("details[open]")).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const link = page.getByRole("navigation", { name: "Related tools" }).getByRole("link").first();
+  const destination = await link.evaluate((anchor: HTMLAnchorElement) => anchor.href);
+  const title = await link.innerText();
+  await link.press("Enter");
+  await expect(page).toHaveURL(destination);
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText(title.trim());
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(page.locator("details[open]")).toHaveCount(0);
 });
 
 test("clean routes preserve navigation history, metadata and legacy bookmarks", async ({ page }) => {

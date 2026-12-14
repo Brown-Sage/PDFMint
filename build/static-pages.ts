@@ -1,5 +1,9 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { Plugin } from "vite";
+import { guides } from "../src/app/guides/index.ts";
 import { getPageMetadata } from "../src/app/seo.ts";
+import { ToolGuide } from "../src/app/ToolGuide.tsx";
 import { pagePath, toolGroups, tools, type Tool } from "../src/app/tools.ts";
 
 const defaultSiteUrl = "https://brown-sage.github.io/pdf-workbench/";
@@ -83,9 +87,10 @@ function renderTool(tool: Tool, category: string) {
   </nav>
   <div class="workspace-heading">
     ${toolIcon(category)}
-    <div><h1>${title}</h1><p>${escapeHtml(tools[tool].description)}</p></div>
+    <div><h1>${title}</h1><p>${escapeHtml(guides[tool].intro)}</p></div>
   </div>
   ${enableJavaScript}
+  ${renderToStaticMarkup(createElement(ToolGuide, { tool }))}
 </main>`;
 }
 

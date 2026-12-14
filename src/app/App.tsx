@@ -1,5 +1,5 @@
 import { ArrowUpRight, Layers, LockKeyhole, ShieldCheck } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Card } from "@heroui/react/card";
 import { Chip } from "@heroui/react/chip";
 import { CompressTool } from "../features/compress/CompressTool";
@@ -21,6 +21,7 @@ export function App() {
   const [tool, setTool] = useState(currentTool);
   const [handoff, setHandoff] = useState<{ tool: Tool; file: File } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const focusDestination = useRef(false);
   const selectPage = useCallback((next: Tool | null, url?: URL) => {
     if (url && url.href !== window.location.href) window.history.pushState(null, "", url);
     setTool(next);
@@ -57,6 +58,7 @@ export function App() {
       if (next === undefined) return;
 
       event.preventDefault();
+      focusDestination.current = next !== currentTool();
       selectPage(next, url);
     }
 
@@ -70,6 +72,13 @@ export function App() {
       document.removeEventListener("click", followLink);
     };
   }, [selectPage]);
+
+  useLayoutEffect(() => {
+    if (!focusDestination.current) return;
+    focusDestination.current = false;
+    window.scrollTo(0, 0);
+    document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
+  }, [tool]);
 
   useEffect(() => { applyPageMetadata(tool); }, [tool]);
 
@@ -134,7 +143,7 @@ export function App() {
               <Chip className="hero-kicker" variant="soft" color="accent" size="sm">
                 <ShieldCheck size={15} aria-hidden="true" /> Private by design
               </Chip>
-              <h1 id="home-title">A better way to <span>work with PDFs.</span></h1>
+              <h1 id="home-title" tabIndex={-1}>A better way to <span>work with PDFs.</span></h1>
               <p>Edit, organize, and convert your PDFs right in your browser. No accounts. No uploads.</p>
             </div>
             <Card className="intake-panel">

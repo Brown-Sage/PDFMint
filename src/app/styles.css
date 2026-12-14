@@ -76,7 +76,7 @@ input[type="checkbox"], input[type="radio"] {
 [data-slot="native-select"]:disabled { opacity: 0.55; }
 [data-slot="native-select"][aria-invalid="true"] { border-color: var(--error-ink); }
 
-:is(a, [data-slot="native-select"], input[type="checkbox"], input[type="radio"]):focus-visible {
+:is(a, .workspace-heading h1, .tool-guide summary, [data-slot="native-select"], input[type="checkbox"], input[type="radio"]):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
@@ -531,6 +531,7 @@ input[type="checkbox"], input[type="radio"] {
   border: 1px solid var(--border);
   border-radius: 20px;
   background: linear-gradient(115deg, var(--surface) 53%, var(--tint));
+  overflow-wrap: anywhere;
 }
 
 .workspace-heading h1 {
@@ -555,6 +556,85 @@ input[type="checkbox"], input[type="radio"] {
 .workspace-heading .tool-icon svg {
   width: 26px;
   height: 26px;
+}
+
+.tool-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 22px clamp(24px, 4vw, 48px);
+  margin-top: clamp(26px, 4vw, 40px);
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.tool-guide h2 {
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.tool-guide ol {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-inline-start: 1.5rem;
+  list-style: decimal;
+}
+
+.tool-guide li {
+  padding-inline-start: 4px;
+}
+
+.tool-guide li::marker, .tool-guide summary::marker {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.guide-note {
+  margin-top: 16px;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--drop-border);
+  color: var(--muted);
+}
+
+.tool-guide details {
+  border-bottom: 1px solid var(--border);
+}
+
+.tool-guide summary {
+  padding-block: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tool-guide summary:hover {
+  color: var(--primary);
+}
+
+.tool-guide details p {
+  padding-bottom: 12px;
+  color: var(--muted);
+}
+
+.tool-guide nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 18px;
+}
+
+.tool-guide nav h2 {
+  flex-basis: 100%;
+}
+
+.tool-guide nav a {
+  padding-block: 4px;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .job-status:empty {
