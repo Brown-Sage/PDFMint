@@ -2,7 +2,7 @@ import { ArrowRight, Download } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
-import { availableTools, currentTool, tools, type Tool } from "../../app/tools";
+import { availableTools, currentPage, tools, type Tool } from "../../app/tools";
 
 interface DownloadButtonProps {
   label: string;
@@ -13,7 +13,7 @@ interface DownloadButtonProps {
 
 export function DownloadButton({ label, disabled, onClick, handoff }: DownloadButtonProps) {
   const [target, setTarget] = useState<Tool | "">("");
-  const current = currentTool();
+  const current = currentPage();
   const destinations = handoff === "protected" ? (["unlock"] as const)
     : availableTools.filter((tool) => tool !== current && tool !== "images-to-pdf" && tool !== "unlock");
   const selected = destinations.find((tool) => tool === target);

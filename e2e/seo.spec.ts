@@ -45,6 +45,10 @@ test.describe("static discovery", () => {
       }),
     ]);
 
+    const infoUrls = await page.getByRole("navigation", { name: "Site information" }).getByRole("link")
+      .evaluateAll((links: HTMLAnchorElement[]) => links.map((link) => link.href));
+    expect(infoUrls.sort()).toEqual(["about", "contact", "how-it-works", "privacy-policy", "terms"]
+      .map((slug) => `${homepageUrl}${slug}/`));
     const titles = new Set([await page.title()]);
     const descriptions = new Set([await page.locator(description).getAttribute("content")]);
     const canonicalUrls = [homepageCanonical];
@@ -95,8 +99,23 @@ test.describe("static discovery", () => {
       descriptions.add(summary);
     }
     expect(guides.size).toBe(urls.length);
-    expect(titles.size).toBe(21);
-    expect(descriptions.size).toBe(21);
+    for (const url of infoUrls) {
+      const response = await page.goto(url);
+      expect(response?.status()).toBe(200);
+      const expected = new URL(url.slice(homepageUrl.length), homepageCanonical).href;
+      await expect(page.locator(canonical)).toHaveAttribute("href", expected);
+      const heading = await page.getByRole("heading", { level: 1 }).innerText();
+      const [entity] = await readGraph(page);
+      expect(entity.url).toBe(expected);
+      expect(entity.name).toBe(heading);
+      expect(["AboutPage", "ContactPage", "WebPage"]).toContain(entity["@type"]);
+      await expect(page.getByRole("article")).toBeVisible();
+      titles.add(await page.title());
+      descriptions.add(await page.locator(description).getAttribute("content"));
+      canonicalUrls.push(expected);
+    }
+    expect(titles.size).toBe(canonicalUrls.length);
+    expect(descriptions.size).toBe(canonicalUrls.length);
 
     const sitemap = await request.get(new URL("sitemap.xml", homepageUrl).href);
     expect(sitemap.ok()).toBe(true);
@@ -111,6 +130,26 @@ test.describe("static discovery", () => {
     const preview = await request.get(new URL("social-card.png", homepageUrl).href);
     expect(preview.headers()["content-type"]).toContain("image/png");
   });
+});
+
+test("information pages work without PDF engines and link back to the directory", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const workers: string[] = [];
+  page.on("worker", (worker) => workers.push(worker.url()));
+  await page.goto("./privacy-policy/");
+  await expect(page.getByRole("button", { name: "Dark mode" })).toBeVisible();
+  await page.getByRole("link", { name: "Contact the project" }).click();
+  await expect(page).toHaveURL(/\/contact\/$/);
+  await expect(page.getByRole("link", { name: "Visit GitHub Issues" })).toHaveAttribute("href",
+    "https://github.com/Brown-Sage/pdf-workbench/issues");
+  await expect(page.locator(canonical)).toHaveAttribute("href", /\/contact\/$/);
+  expect((await readGraph(page))[0]["@type"]).toBe("ContactPage");
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Privacy policy", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(workers).toEqual([]);
+  await page.getByRole("link", { name: "All tools" }).click();
+  await expect(page.getByRole("button", { name: "Choose PDFs", exact: true })).toBeEnabled();
 });
 
 test("keyboard users can read a FAQ and follow a related tool on a narrow screen", async ({ page }) => {

@@ -1,3 +1,5 @@
+import { information, type InfoPage } from "./information.ts";
+
 export const tools = {
   organize: { slug: "organize-pdf", title: "Organize PDF", description: "Reorder, rotate, and remove pages.", single: false },
   merge: { slug: "merge-pdf", title: "Merge PDFs", description: "Combine multiple files into one PDF.", single: false },
@@ -32,11 +34,14 @@ export const toolGroups = [
 
 export const availableTools = toolGroups.flatMap<Tool>(({ ids }) => ids);
 
-export function pagePath(tool: Tool | null): string {
-  return tool ? `${tools[tool].slug}/` : "";
+export type SitePage = Tool | InfoPage | null;
+
+export function pagePath(page: SitePage): string {
+  if (!page) return "";
+  return `${typeof page === "string" ? tools[page].slug : page.slug}/`;
 }
 
-export function toolForUrl(url: URL): Tool | null | undefined {
+export function pageForUrl(url: URL): SitePage | undefined {
   const base = new URL(document.baseURI);
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return undefined;
 
@@ -44,11 +49,12 @@ export function toolForUrl(url: URL): Tool | null | undefined {
   if (!path) return null;
 
   const slug = path.endsWith("/") ? path.slice(0, -1) : path;
-  return availableTools.find((tool) => tools[tool].slug === slug);
+  return availableTools.find((tool) => tools[tool].slug === slug)
+    ?? information.find((page) => page.slug === slug);
 }
 
-export function currentTool(url = new URL(window.location.href)): Tool | null {
-  const tool = toolForUrl(url);
+export function currentPage(url = new URL(window.location.href)): SitePage {
+  const tool = pageForUrl(url);
   if (tool !== null) return tool ?? null;
 
   const hash = url.hash.slice(1);

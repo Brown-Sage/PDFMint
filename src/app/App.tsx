@@ -1,4 +1,4 @@
-import { ArrowUpRight, Layers, LockKeyhole, ShieldCheck } from "lucide-react";
+import { Layers, LockKeyhole, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Card } from "@heroui/react/card";
 import { Chip } from "@heroui/react/chip";
@@ -9,23 +9,26 @@ import { useToolRoute } from "../features/workspace/useToolRoute";
 import { applyPageMetadata } from "./seo";
 import { ThemeToggle } from "./ThemeToggle";
 import { ToolDirectory } from "./ToolDirectory";
-import { currentTool, pagePath, toolForUrl, tools, type Tool } from "./tools";
+import { SiteFooter, SiteInfo } from "./SiteInfo";
+import { currentPage, pagePath, pageForUrl, tools, type SitePage, type Tool } from "./tools";
 
 function pageUrl(tool: Tool | null) {
   return new URL(`./${pagePath(tool)}`, document.baseURI);
 }
 
 export function App() {
-  const [tool, setTool] = useState(currentTool);
+  const [page, setPage] = useState(currentPage);
+  const info = page && typeof page === "object" ? page : undefined;
+  const tool = typeof page === "string" ? page : null;
   const [handoff, setHandoff] = useState<{ tool: Tool; file: File } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const focusDestination = useRef(false);
-  const selectPage = useCallback((next: Tool | null, url?: URL) => {
+  const selectPage = useCallback((next: SitePage, url?: URL) => {
     if (url && url.href !== window.location.href) window.history.pushState(null, "", url);
-    setTool(next);
+    setPage(next);
     setHandoff((pending) => pending?.tool === next ? pending : null);
   }, []);
-  const route = useToolRoute(tool);
+  const route = useToolRoute(info ? undefined : tool);
   const preview = route?.kind === "workspace" ? route.preview : undefined;
   const editor = usePdfWorkspace(sendTo, preview);
 
@@ -37,8 +40,8 @@ export function App() {
   useEffect(() => {
     function syncLocation() {
       const url = new URL(window.location.href);
-      const next = currentTool(url);
-      if (next && url.hash && toolForUrl(url) === null) {
+      const next = currentPage(url);
+      if (typeof next === "string" && url.hash && pageForUrl(url) === null) {
         const cleanUrl = pageUrl(next);
         cleanUrl.search = url.search;
         window.history.replaceState(window.history.state, "", cleanUrl);
@@ -54,11 +57,11 @@ export function App() {
       if ((target && target.toLowerCase() !== "_self") || link.href.includes("#")) return;
 
       const url = new URL(link.href);
-      const next = toolForUrl(url);
+      const next = pageForUrl(url);
       if (next === undefined) return;
 
       event.preventDefault();
-      focusDestination.current = next !== currentTool();
+      focusDestination.current = next !== currentPage();
       selectPage(next, url);
     }
 
@@ -78,9 +81,9 @@ export function App() {
     focusDestination.current = false;
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
-  }, [tool]);
+  }, [page]);
 
-  useEffect(() => { applyPageMetadata(tool); }, [tool]);
+  useEffect(() => { applyPageMetadata(page); }, [page]);
 
   useEffect(() => {
     if (!handoff || handoff.tool !== tool || !preview || editor.job !== null) return;
@@ -115,7 +118,7 @@ export function App() {
             <span>PDF <strong>Workbench</strong></span>
           </a>
           <nav className="site-nav" aria-label="Main navigation">
-            <a href="./" aria-current={!tool ? "page" : undefined}>All tools</a>
+            <a href="./" aria-current={!page ? "page" : undefined}>All tools</a>
           </nav>
           <ThemeToggle />
         </div>
@@ -133,7 +136,7 @@ export function App() {
           startImport(files);
         }}
       />
-      {!tool ? (
+      {info ? <SiteInfo page={info} /> : !tool ? (
         <main className="shell home">
           <section className="home-hero" aria-labelledby="home-title">
             <div className="hero-copy">
@@ -154,10 +157,6 @@ export function App() {
             </Card>
           </section>
           <ToolDirectory />
-          <footer className="home-footer">
-            <span>PDF Workbench <span aria-hidden="true">·</span> Built for local work</span>
-            <a href="https://github.com/Brown-Sage/pdf-workbench">Source on GitHub <ArrowUpRight size={15} aria-hidden="true" /></a>
-          </footer>
         </main>
       ) : (
         <ToolFrame key={tool} tool={tool}>
@@ -174,6 +173,7 @@ export function App() {
           )}
         </ToolFrame>
       )}
+      <SiteFooter current={info} />
     </>
   );
 }

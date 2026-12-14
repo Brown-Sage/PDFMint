@@ -53,7 +53,7 @@ npm run build
 npm run preview
 ```
 
-The `dist/` directory contains the home page and one page for each tool. Publish it to a static host that serves `index.html` for directory URLs such as `/merge/` and redirects slashless directory URLs to the trailing-slash version. No server-side rendering or SPA rewrite is required.
+The `dist/` directory contains the home page, all 20 tools, and the About, How it works, Privacy, Terms and Contact pages. Publish it to a static host that serves `index.html` for directory URLs such as `/merge-pdf/` and redirects slashless directory URLs to the trailing-slash version. No server-side rendering or SPA rewrite is required.
 
 Set `SITE_URL` to the public HTTP(S) URL, including any deployment subdirectory, to set the canonical links, social previews, and sitemap for that deployment:
 

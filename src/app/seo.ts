@@ -1,4 +1,4 @@
-import { availableTools, pagePath, tools, type Tool } from "./tools.ts";
+import { availableTools, pagePath, tools, type SitePage, type Tool } from "./tools.ts";
 
 declare const __SITE_URL__: string;
 
@@ -115,15 +115,22 @@ function directoryGraph(canonical: string) {
   ];
 }
 
-function toolGraph(tool: Tool, canonical: string, siteUrl: string) {
-  const name = tools[tool].title;
+function pageGraph(page: NonNullable<SitePage>, canonical: string, siteUrl: string) {
+  const name = typeof page === "string" ? tools[page].title : page.title;
   return [
-    {
+    typeof page === "object" ? {
+      "@type": page.type,
+      "@id": `${canonical}#page`,
+      url: canonical,
+      name,
+      description: page.description,
+      isPartOf: { "@id": `${siteUrl}#website` },
+    } : {
       "@type": "WebApplication",
       "@id": `${canonical}#application`,
       url: canonical,
       name,
-      description: toolPages[tool].description,
+      description: toolPages[page].description,
       isPartOf: { "@id": `${siteUrl}#website` },
       applicationCategory: "UtilitiesApplication",
       isAccessibleForFree: true,
@@ -140,11 +147,11 @@ function toolGraph(tool: Tool, canonical: string, siteUrl: string) {
   ];
 }
 
-export function getPageMetadata(tool: Tool | null, siteUrl: string) {
-  const copy = tool ? toolPages[tool] : home;
+export function getPageMetadata(page: SitePage, siteUrl: string) {
+  const copy = typeof page === "string" ? toolPages[page] : page ?? home;
   const title = `${copy.title} | ${siteName}`;
   const { description } = copy;
-  const canonical = new URL(pagePath(tool), siteUrl).href;
+  const canonical = new URL(pagePath(page), siteUrl).href;
   const image = new URL("social-card.png", siteUrl).href;
 
   return {
@@ -153,7 +160,7 @@ export function getPageMetadata(tool: Tool | null, siteUrl: string) {
     // Script data isn't HTML-decoded. Escape '<' in JSON so no value can end the script.
     jsonLd: JSON.stringify({
       "@context": "https://schema.org",
-      "@graph": tool ? toolGraph(tool, canonical, siteUrl) : directoryGraph(canonical),
+      "@graph": page ? pageGraph(page, canonical, siteUrl) : directoryGraph(canonical),
     }).replaceAll("<", "\\u003c"),
     tags: [
       ["name", "description", description],
@@ -173,8 +180,8 @@ export function getPageMetadata(tool: Tool | null, siteUrl: string) {
   };
 }
 
-export function applyPageMetadata(tool: Tool | null) {
-  const { title, canonical, tags, jsonLd } = getPageMetadata(tool, __SITE_URL__);
+export function applyPageMetadata(page: SitePage) {
+  const { title, canonical, tags, jsonLd } = getPageMetadata(page, __SITE_URL__);
   const { head } = document;
   document.title = title;
 

@@ -56,12 +56,12 @@ async function loadRoute(tool: Tool): Promise<Route> {
   return { tool, kind: "workspace", Component: ToolWorkspace, preview, panel };
 }
 
-export function useToolRoute(page: Tool | null) {
+export function useToolRoute(page: Tool | null | undefined) {
   const tool = page ?? "organize";
   const [route, setRoute] = useState<Route>();
 
   useEffect(() => {
-    if (route?.tool === tool) return;
+    if (page === undefined || route?.tool === tool) return;
     let active = true;
     function start() {
       void loadRoute(tool).then(
@@ -82,5 +82,5 @@ export function useToolRoute(page: Tool | null) {
     return () => { active = false; };
   }, [page, tool, route?.tool]);
 
-  return route?.tool === tool ? route : undefined;
+  return page !== undefined && route?.tool === tool ? route : undefined;
 }

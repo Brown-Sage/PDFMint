@@ -4,7 +4,9 @@ import type { Plugin } from "vite";
 import { guides } from "../src/app/guides/index.ts";
 import { getPageMetadata } from "../src/app/seo.ts";
 import { ToolGuide } from "../src/app/ToolGuide.tsx";
-import { pagePath, toolGroups, tools, type Tool } from "../src/app/tools.ts";
+import { information } from "../src/app/information.ts";
+import { SiteFooter, SiteInfo } from "../src/app/SiteInfo.tsx";
+import { pagePath, toolGroups, tools, type SitePage, type Tool } from "../src/app/tools.ts";
 
 const defaultSiteUrl = "https://brown-sage.github.io/pdf-workbench/";
 
@@ -71,10 +73,6 @@ function renderHome() {
     <div class="directory-header"><h2 id="tools-title">Tool directory</h2></div>
     <nav id="tool-results" aria-labelledby="tools-title">${groups}</nav>
   </div>
-  <footer class="home-footer">
-    <span>PDF Workbench <span aria-hidden="true">·</span> Built for local work</span>
-    <a href="https://github.com/Brown-Sage/pdf-workbench">Source on GitHub <span aria-hidden="true">↗</span></a>
-  </footer>
 </main>`;
 }
 
@@ -109,8 +107,9 @@ export function staticPages(siteUrl: string): Plugin {
         const template = index.source;
         const locations: string[] = [];
 
-        function renderPage(tool: Tool | null, main: string) {
-          const { title, canonical, tags, jsonLd } = getPageMetadata(tool, siteUrl);
+        function renderPage(page: SitePage, main: string) {
+          const { title, canonical, tags, jsonLd } = getPageMetadata(page, siteUrl);
+          const footer = renderToStaticMarkup(createElement(SiteFooter, { current: page && typeof page === "object" ? page : undefined }));
           const canonicalText = escapeHtml(canonical);
           locations.push(`  <url><loc>${canonicalText}</loc></url>`);
           const metadata = [
@@ -121,12 +120,16 @@ export function staticPages(siteUrl: string): Plugin {
           ].join("\n    ");
 
           return template
-            .replace('<base href="/">', `<base href="${tool ? "../" : "./"}">`)
+            .replace('<base href="/">', `<base href="${page ? "../" : "./"}">`)
             .replace(/<!-- page metadata -->[\s\S]*?<!-- \/page metadata -->/, () => metadata)
-            .replace('<div id="root"></div>', () => `<div id="root">\n${renderHeader(tool === null)}\n${main}\n</div>`);
+            .replace('<div id="root"></div>', () => `<div id="root">\n${renderHeader(page === null)}\n${main}\n${footer}\n</div>`);
         }
 
         index.source = renderPage(null, renderHome());
+        for (const page of information) {
+          const main = renderToStaticMarkup(createElement(SiteInfo, { page }));
+          this.emitFile({ type: "asset", fileName: `${pagePath(page)}index.html`, source: renderPage(page, main) });
+        }
         for (const { title, ids } of toolGroups) {
           for (const tool of ids) {
             this.emitFile({ type: "asset", fileName: `${pagePath(tool)}index.html`, source: renderPage(tool, renderTool(tool, title)) });

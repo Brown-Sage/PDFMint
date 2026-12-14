@@ -482,9 +482,68 @@ input[type="checkbox"], input[type="radio"] {
   color: var(--primary);
 }
 
-.home-footer a:hover {
-  text-decoration: underline;
+.home-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
 }
+
+.home-footer a { min-height: 32px; }
+.home-footer a:is(:hover, [aria-current]) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.info-page {
+  max-width: 780px;
+  padding-top: 24px;
+}
+
+.info-page article {
+  margin-top: 16px;
+  padding: clamp(18px, 4vw, 42px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--panel-shadow);
+}
+
+.info-page h1 {
+  font-size: clamp(1.75rem, 4vw, 2.375rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+
+.info-page section {
+  margin-top: 24px;
+  border-top: 1px solid var(--soft-border);
+  padding-top: 20px;
+}
+
+.info-page h2 {
+  font-size: 1.1rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.info-page p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+.info-page article > a {
+  display: inline-block;
+  margin-top: 24px;
+  color: var(--primary);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 
 .workspace {
   padding-block: 24px 54px;
@@ -1791,6 +1850,10 @@ input[type="checkbox"], input[type="radio"] {
   }
 
   .workspace:has(.download-action > button:not(:disabled)) {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  .workspace:has(.download-action > button:not(:disabled)) + .home-footer {
     padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
 
