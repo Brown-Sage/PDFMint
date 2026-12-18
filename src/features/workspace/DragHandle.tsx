@@ -1,7 +1,7 @@
 import { GripVertical } from "lucide-react";
 import type { DragEvent } from "react";
 
-const dragType = "application/x-pdf-workbench-order";
+const dragType = "application/x-pdfmint-order";
 
 export function DragHandle({ id }: { id: string }) {
   return (

@@ -29,7 +29,7 @@ export function PageShell({ page, themeToggle, fileInput, directory, children }:
       <div className="shell header-inner">
         <a className="brand" href="./">
           <span className="brand-mark"><Layers size={19} aria-hidden="true" /></span>
-          <span>PDF <strong>Workbench</strong></span>
+          <span>PDF<strong>Mint</strong></span>
         </a>
         <nav className="site-nav" aria-label="Main navigation">
           <a href="./" aria-current={!page ? "page" : undefined}>All tools</a>

@@ -61,7 +61,7 @@ async function scannedPdf(page: Page) {
     context.font = "bold 46px sans-serif";
     context.fillText("Search this scanned page.", 48, 114);
     context.font = "34px sans-serif";
-    context.fillText("PDF Workbench keeps the scan.", 48, 182);
+    context.fillText("PDFMint keeps the scan.", 48, 182);
     return canvas.toDataURL("image/png");
   });
   const pdf = await PDFDocument.create();

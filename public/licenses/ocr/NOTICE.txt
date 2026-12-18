@@ -1,6 +1,6 @@
 English OCR language data
 
-PDF Workbench distributes eng.traineddata.gz from the 4.0.0_best_int
+PDFMint distributes eng.traineddata.gz from the 4.0.0_best_int
 directory in @tesseract.js-data/eng 1.0.0. This model is the Tesseract.js
 integerized version of the Tesseract project's tessdata_best English model.
 The model is distributed under the Apache License, Version 2.0. A copy of
@@ -11,7 +11,7 @@ https://github.com/tesseract-ocr/tessdata_best
 
 Fontkit
 
-PDF Workbench uses @pdf-lib/fontkit, a fork of Fontkit.
+PDFMint uses @pdf-lib/fontkit, a fork of Fontkit.
 https://github.com/foliojs/fontkit
 
 MIT License

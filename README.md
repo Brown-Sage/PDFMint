@@ -1,4 +1,4 @@
-# PDF Workbench
+# PDFMint
 
 A browser-based PDF workspace. Documents are processed on your device.
 
@@ -58,7 +58,7 @@ The `dist/` directory contains the home page, all 20 tools, and the About, How i
 Set `SITE_URL` to the public HTTP(S) URL, including any deployment subdirectory, to set the canonical links, social previews, and sitemap for that deployment:
 
 ```sh
-SITE_URL=https://example.com/pdf-workbench/ npm run build
+SITE_URL=https://example.com/pdfmint/ npm run build
 ```
 
 Leave it unset or empty to use `https://brown-sage.github.io/pdf-workbench/`. GitHub Actions reads the `SITE_URL` repository variable, verifies each build, and publishes default-branch builds to GitHub Pages.

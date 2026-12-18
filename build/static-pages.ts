@@ -13,7 +13,7 @@ export function resolveSiteUrl(value: string | undefined): string {
   const url = URL.parse(input);
   // Disallow credentials and query/fragment delimiters even if their values are empty.
   if (!url || !/^https?:\/\/[^/?#@\\\s]+(?:\/[^?#\\\r\n\t]*)?$/i.test(input)) {
-    throw new Error("SITE_URL must be an absolute HTTP(S) URL without credentials, a query, or a fragment (e.g. https://example.com/pdf-workbench/).");
+    throw new Error("SITE_URL must be an absolute HTTP(S) URL without credentials, a query, or a fragment (e.g. https://example.com/pdfmint/).");
   }
   url.pathname = `${url.pathname.replace(/\/+$/, "")}/`;
   return url.href;
@@ -24,7 +24,7 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => e
 
 export function staticPages(siteUrl: string): Plugin {
   return {
-    name: "pdf-workbench:static-pages",
+    name: "pdfmint:static-pages",
     apply: "build",
     generateBundle: {
       order: "post",

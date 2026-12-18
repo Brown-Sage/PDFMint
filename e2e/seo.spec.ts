@@ -33,7 +33,7 @@ test.describe("static discovery", () => {
     const directoryId = `${homepageCanonical}#tool-results`;
     expect(await readGraph(page)).toEqual([
       expect.objectContaining({
-        "@type": "WebSite", "@id": websiteId, url: homepageCanonical, name: "PDF Workbench",
+        "@type": "WebSite", "@id": websiteId, url: homepageCanonical, name: "PDFMint",
         mainEntity: { "@id": directoryId },
       }),
       expect.objectContaining({

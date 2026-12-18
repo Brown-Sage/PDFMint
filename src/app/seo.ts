@@ -2,7 +2,7 @@ import { availableTools, pagePath, tools, type SitePage, type Tool } from "./too
 
 declare const __SITE_URL__: string;
 
-const siteName = "PDF Workbench";
+const siteName = "PDFMint";
 const home = {
   title: "Free PDF Tools in Your Browser",
   description: "Edit, organize, convert, and protect PDFs with 20 free browser tools. Your files stay on your device, with no accounts or uploads.",
